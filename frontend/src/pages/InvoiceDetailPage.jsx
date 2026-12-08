@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { invoicesAPI, reportsAPI } from '../services/api'
 import StatusBadge from '../components/StatusBadge'
+import { useWorkspaceMode } from '../contexts/WorkspaceModeContext'
 import {
   EXPENSE_CATEGORIES,
   formatCurrency,
@@ -26,6 +27,7 @@ import {
 export default function InvoiceDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { workspaceMode } = useWorkspaceMode()
   const [invoice, setInvoice] = useState(null)
   const [form, setForm] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -84,6 +86,12 @@ export default function InvoiceDetailPage() {
   useEffect(() => {
     loadInvoice()
   }, [id])
+
+  useEffect(() => {
+    if (workspaceMode === 'personal' && activeTab === 'summary') {
+      setActiveTab('review')
+    }
+  }, [workspaceMode, activeTab])
 
   const handleExtract = async () => {
     setExtracting(true)
@@ -288,19 +296,21 @@ export default function InvoiceDetailPage() {
             {extracting ? 'Extracting...' : 'Run OCR & AI Extraction'}
           </button>
 
-          <button
-            type="button"
-            disabled={summarizing}
-            onClick={handleGenerateSummary}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-          >
-            {summarizing ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Bot className="h-3.5 w-3.5 text-indigo-600" />
-            )}
-            Generate Summary
-          </button>
+          {workspaceMode === 'retailer' && (
+            <button
+              type="button"
+              disabled={summarizing}
+              onClick={handleGenerateSummary}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+            >
+              {summarizing ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Bot className="h-3.5 w-3.5 text-indigo-600" />
+              )}
+              Generate Summary
+            </button>
+          )}
 
           <button
             type="button"
@@ -332,7 +342,7 @@ export default function InvoiceDetailPage() {
         {[
           { key: 'review', label: 'Review & Correction' },
           { key: 'validation', label: `Validation (${validationChecks.length})` },
-          { key: 'summary', label: 'AI Invoice Summary' },
+          ...(workspaceMode === 'retailer' ? [{ key: 'summary', label: 'AI Invoice Summary' }] : []),
           { key: 'ocr', label: 'Raw OCR Text' },
         ].map((tab) => (
           <button
@@ -709,7 +719,7 @@ export default function InvoiceDetailPage() {
         </div>
       )}
 
-      {activeTab === 'summary' && (
+      {activeTab === 'summary' && workspaceMode === 'retailer' && (
         <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
           <div className="mb-4 flex items-center justify-between">
             <div>

@@ -26,15 +26,18 @@ import {
 import { analyticsAPI, invoicesAPI } from '../services/api'
 import KpiCard from '../components/KpiCard'
 import StatusBadge from '../components/StatusBadge'
+import { useWorkspaceMode } from '../contexts/WorkspaceModeContext'
 import {
   formatCurrency,
   formatDate,
+  EXPENSE_CATEGORIES,
   CATEGORY_COLORS,
   getErrorMessage,
 } from '../utils/formatters'
 
 export default function DashboardPage() {
   const navigate = useNavigate()
+  const { workspaceMode } = useWorkspaceMode()
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -179,10 +182,11 @@ export default function DashboardPage() {
               <p className="text-xs text-slate-500">Aggregated invoice totals by month</p>
             </div>
             <Link
-              to="/analytics"
+              to={workspaceMode === 'personal' ? '/analytics' : '/reports'}
               className="inline-flex items-center gap-1 text-xs font-semibold text-sky-600 hover:text-sky-700"
             >
-              Deep Analytics <ArrowUpRight className="h-3.5 w-3.5" />
+              {workspaceMode === 'personal' ? 'Deep Analytics' : 'View Reports'}
+              <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </div>
           {kpis.monthly_spending.length === 0 ? (
@@ -227,69 +231,73 @@ export default function DashboardPage() {
 
         {/* Expense Categories & Payment Overview */}
         <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs">
-          <div className="mb-3 flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-bold text-slate-900">Expense Categories</h2>
-              <p className="text-xs text-slate-500">Distribution across categories</p>
-            </div>
-            <Link
-              to="/categories"
-              className="text-xs font-semibold text-sky-600 hover:text-sky-700"
-            >
-              Manage
-            </Link>
-          </div>
-          {kpis.category_breakdown.length === 0 ? (
-            <div className="flex h-48 items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50/50 text-xs text-slate-500">
-              No categorized expenses yet.
-            </div>
-          ) : (
+          {workspaceMode === 'personal' && (
             <>
-              <div className="h-44 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={kpis.category_breakdown}
-                      dataKey="total"
-                      nameKey="category"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={42}
-                      outerRadius={68}
-                      paddingAngle={2}
-                    >
-                      {kpis.category_breakdown.map((entry) => (
-                        <Cell
-                          key={entry.category}
-                          fill={CATEGORY_COLORS[entry.category] || '#64748b'}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(v) => formatCurrency(v)} />
-                  </PieChart>
-                </ResponsiveContainer>
+              <div className="mb-3 flex items-center justify-between">
+                <div>
+                  <h2 className="text-base font-bold text-slate-900">Expense Categories</h2>
+                  <p className="text-xs text-slate-500">Distribution across categories</p>
+                </div>
+                <Link
+                  to="/categories"
+                  className="text-xs font-semibold text-sky-600 hover:text-sky-700"
+                >
+                  Manage
+                </Link>
               </div>
-              <div className="mt-2 space-y-1.5">
-                {kpis.category_breakdown.slice(0, 5).map((cat) => (
-                  <div key={cat.category} className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: CATEGORY_COLORS[cat.category] || '#64748b' }}
-                      />
-                      <span className="font-medium text-slate-700">{cat.category}</span>
-                    </div>
-                    <span className="font-semibold text-slate-900 tabular-nums">
-                      {formatCurrency(cat.total)}
-                    </span>
+              {kpis.category_breakdown.length === 0 ? (
+                <div className="flex h-48 items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50/50 text-xs text-slate-500">
+                  No categorized expenses yet.
+                </div>
+              ) : (
+                <>
+                  <div className="h-44 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={kpis.category_breakdown}
+                          dataKey="total"
+                          nameKey="category"
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={42}
+                          outerRadius={68}
+                          paddingAngle={2}
+                        >
+                          {kpis.category_breakdown.map((entry) => (
+                            <Cell
+                              key={entry.category}
+                              fill={CATEGORY_COLORS[entry.category] || '#64748b'}
+                            />
+                          ))}
+                        </Pie>
+                        <Tooltip formatter={(v) => formatCurrency(v)} />
+                      </PieChart>
+                    </ResponsiveContainer>
                   </div>
-                ))}
-              </div>
+                  <div className="mt-2 space-y-1.5">
+                    {kpis.category_breakdown.slice(0, 5).map((cat) => (
+                      <div key={cat.category} className="flex items-center justify-between text-xs">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="h-2.5 w-2.5 rounded-full"
+                            style={{ backgroundColor: CATEGORY_COLORS[cat.category] || '#64748b' }}
+                          />
+                          <span className="font-medium text-slate-700">{cat.category}</span>
+                        </div>
+                        <span className="font-semibold text-slate-900 tabular-nums">
+                          {formatCurrency(cat.total)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
             </>
           )}
 
           {/* Payment Status Overview */}
-          <div className="mt-5 border-t border-slate-100 pt-4">
+          <div className={workspaceMode === 'personal' ? 'mt-5 border-t border-slate-100 pt-4' : ''}>
             <p className="mb-2 text-xs font-bold tracking-wide text-slate-500 uppercase">
               Payment Status Overview
             </p>
@@ -311,6 +319,51 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {workspaceMode === 'personal' && (
+        <section className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-xs">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-slate-900">Personal Expense Categories</h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Browse spending by Food, Shopping, Travel, and more.
+              </p>
+            </div>
+            <Link
+              to="/categories"
+              className="shrink-0 text-xs font-semibold text-sky-600 hover:text-sky-700"
+            >
+              Manage
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
+            {EXPENSE_CATEGORIES.map((category) => {
+              const summary = kpis.category_breakdown.find(
+                (entry) => entry.category === category
+              )
+              return (
+                <Link
+                  key={category}
+                  to={`/categories?category=${encodeURIComponent(category)}`}
+                  className="rounded-xl border border-slate-200 bg-slate-50 p-3 transition hover:border-violet-300 hover:bg-white"
+                >
+                  <span
+                    className="mb-2 block h-2.5 w-2.5 rounded-full"
+                    style={{ backgroundColor: CATEGORY_COLORS[category] || '#64748b' }}
+                  />
+                  <p className="truncate text-xs font-semibold text-slate-700">{category}</p>
+                  <p className="mt-1 truncate text-sm font-bold text-slate-900 tabular-nums">
+                    {formatCurrency(summary?.total || 0)}
+                  </p>
+                  <p className="mt-0.5 text-[10px] text-slate-500">
+                    {summary?.count || 0} invoices
+                  </p>
+                </Link>
+              )
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Recent Invoices & Pending Approvals */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

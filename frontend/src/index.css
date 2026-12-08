@@ -893,6 +893,58 @@ body {
   color: #fff;
 }
 
+.workspace-mode-selector {
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: rgba(17, 24, 43, 0.58);
+  padding: 0.65rem;
+}
+
+.workspace-mode-label {
+  margin: 0 0 0.5rem;
+  padding-inline: 0.25rem;
+  color: #74819a;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.workspace-mode-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+  border-radius: 0.65rem;
+  background: rgba(5, 8, 18, 0.5);
+  padding: 0.2rem;
+}
+
+.workspace-mode-option {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  background: transparent;
+  padding: 0.45rem 0.2rem;
+  color: #94a3b8;
+  font-size: 0.66rem;
+  font-weight: 600;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.workspace-mode-option:hover {
+  color: #e2e8f0;
+}
+
+.workspace-mode-option.is-active {
+  border-color: rgba(139, 92, 246, 0.24);
+  background: linear-gradient(120deg, rgba(124, 58, 237, 0.28), rgba(56, 189, 248, 0.12));
+  color: #f5f3ff;
+  box-shadow: 0 4px 12px rgba(5, 8, 18, 0.18);
+}
+
 .auth-theme-toggle {
   position: absolute;
   top: 1.25rem;
@@ -1011,6 +1063,34 @@ html[data-theme='light'] .app-nav-link.is-active svg {
 html[data-theme='light'] .app-sidebar .mt-6.rounded-2xl {
   border-color: rgba(139, 92, 246, 0.17);
   background: linear-gradient(135deg, #f8f7ff, #f8fbff);
+}
+
+html[data-theme='light'] .workspace-mode-selector {
+  border-color: var(--line);
+  background: rgba(248, 250, 252, 0.8);
+}
+
+html[data-theme='light'] .workspace-mode-label {
+  color: #64748b;
+}
+
+html[data-theme='light'] .workspace-mode-options {
+  background: #e9eef6;
+}
+
+html[data-theme='light'] .workspace-mode-option {
+  color: #64748b;
+}
+
+html[data-theme='light'] .workspace-mode-option:hover {
+  color: #1e293b;
+}
+
+html[data-theme='light'] .workspace-mode-option.is-active {
+  border-color: rgba(124, 58, 237, 0.2);
+  background: linear-gradient(120deg, #ede9fe, #e0f2fe);
+  color: #5b21b6;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.06);
 }
 
 html[data-theme='light'] .app-sidebar .text-slate-100 {

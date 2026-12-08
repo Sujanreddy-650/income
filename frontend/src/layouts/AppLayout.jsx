@@ -16,10 +16,13 @@ import {
   ChevronRight,
   Plane,
   User as UserIcon,
+  UserRound,
+  Store,
 } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
 import ThemeToggle from '../components/ThemeToggle'
+import { WorkspaceModeContext } from '../contexts/WorkspaceModeContext'
 import { useAuth } from '../hooks/useAuth'
 import { analyticsAPI } from '../services/api'
 
@@ -29,9 +32,9 @@ const NAV_ITEMS = [
   { to: '/invoices', label: 'All Invoices', icon: FileText },
   { to: '/extraction', label: 'AI Extraction', icon: Sparkles },
   { to: '/validation', label: 'Validation', icon: ShieldCheck },
-  { to: '/categories', label: 'Expense Categories', icon: Tags },
-  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
-  { to: '/reports', label: 'Reports', icon: FileSpreadsheet },
+  { to: '/categories', label: 'Expense Categories', icon: Tags, mode: 'personal' },
+  { to: '/analytics', label: 'Analytics', icon: BarChart3, mode: 'personal' },
+  { to: '/reports', label: 'Reports', icon: FileSpreadsheet, mode: 'retailer' },
   { to: '/settings', label: 'Settings', icon: Settings },
 ]
 
@@ -39,17 +42,39 @@ export default function AppLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const modeStorageKey = `invoicepilot-workspace-mode:${user?.email || user?.id || 'default'}`
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [notifOpen, setNotifOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [alerts, setAlerts] = useState([])
+  const [workspaceMode, setWorkspaceMode] = useState(() =>
+    localStorage.getItem(modeStorageKey) === 'retailer' ? 'retailer' : 'personal'
+  )
+
+  const visibleNavItems = NAV_ITEMS.filter(
+    (item) => !item.mode || item.mode === workspaceMode
+  )
 
   useEffect(() => {
     setSidebarOpen(false)
     setNotifOpen(false)
     setProfileOpen(false)
   }, [location.pathname])
+
+  useEffect(() => {
+    localStorage.setItem(modeStorageKey, workspaceMode)
+  }, [modeStorageKey, workspaceMode])
+
+  useEffect(() => {
+    const analyticsUnavailable = workspaceMode === 'retailer' && location.pathname === '/analytics'
+    const reportsUnavailable = workspaceMode === 'personal' && location.pathname === '/reports'
+    const categoriesUnavailable =
+      workspaceMode === 'retailer' && location.pathname === '/categories'
+    if (analyticsUnavailable || reportsUnavailable || categoriesUnavailable) {
+      navigate('/', { replace: true })
+    }
+  }, [workspaceMode, location.pathname, navigate])
 
   useEffect(() => {
     let active = true
@@ -103,7 +128,8 @@ export default function AppLayout() {
   }
 
   return (
-    <div className="app-frame min-h-screen text-slate-100">
+    <WorkspaceModeContext.Provider value={{ workspaceMode, setWorkspaceMode }}>
+      <div className="app-frame min-h-screen text-slate-100">
       {/* Workspace header */}
       <header className="app-header sticky top-0 z-40 border-b text-white">
         <div className="app-topbar-inner flex items-center gap-3 px-4 lg:px-6">
@@ -286,39 +312,69 @@ export default function AppLayout() {
           }`}
         >
           <div className="flex h-[calc(100vh-4.25rem)] flex-col justify-between overflow-y-auto px-3 py-5 lg:h-[calc(100vh-4.25rem)]">
-            <nav className="space-y-1">
-              <p className="px-3 pb-2 text-[10px] font-bold tracking-[0.2em] text-slate-500 uppercase">
-                Workspace
-              </p>
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon
-                return (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.end}
-                    className={({ isActive }) =>
-                      `app-nav-link flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium ${
-                        isActive
-                          ? 'is-active'
-                          : ''
-                      }`
-                    }
+            <div className="space-y-5">
+              <section className="workspace-mode-selector" aria-label="Workspace mode">
+                <p className="workspace-mode-label">WORKSPACE MODE</p>
+                <div
+                  className="workspace-mode-options"
+                  role="group"
+                  aria-label="Choose workspace mode"
+                >
+                  <button
+                    type="button"
+                    className={`workspace-mode-option ${workspaceMode === 'personal' ? 'is-active' : ''}`}
+                    onClick={() => setWorkspaceMode('personal')}
+                    aria-pressed={workspaceMode === 'personal'}
                   >
-                    {({ isActive }) => (
-                      <>
-                        <Icon
-                          className={`h-4.5 w-4.5 shrink-0 ${
-                            isActive ? 'text-violet-200' : 'text-slate-500'
-                          }`}
-                        />
-                        <span>{item.label}</span>
-                      </>
-                    )}
-                  </NavLink>
-                )
-              })}
-            </nav>
+                    <UserRound className="h-3.5 w-3.5" />
+                    Personal
+                  </button>
+                  <button
+                    type="button"
+                    className={`workspace-mode-option ${workspaceMode === 'retailer' ? 'is-active' : ''}`}
+                    onClick={() => setWorkspaceMode('retailer')}
+                    aria-pressed={workspaceMode === 'retailer'}
+                  >
+                    <Store className="h-3.5 w-3.5" />
+                    Retailer
+                  </button>
+                </div>
+              </section>
+
+              <nav className="space-y-1">
+                <p className="px-3 pb-2 text-[10px] font-bold tracking-[0.2em] text-slate-500 uppercase">
+                  Workspace
+                </p>
+                {visibleNavItems.map((item) => {
+                  const Icon = item.icon
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.end}
+                      className={({ isActive }) =>
+                        `app-nav-link flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium ${
+                          isActive
+                            ? 'is-active'
+                            : ''
+                        }`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          <Icon
+                            className={`h-4.5 w-4.5 shrink-0 ${
+                              isActive ? 'text-violet-200' : 'text-slate-500'
+                            }`}
+                          />
+                          <span>{item.label}</span>
+                        </>
+                      )}
+                    </NavLink>
+                  )
+                })}
+              </nav>
+            </div>
 
             <div className="mt-6 rounded-2xl border border-violet-300/15 bg-linear-to-br from-violet-500/10 via-slate-900/30 to-cyan-500/10 p-4">
               <div className="mb-2 flex items-center gap-2">
@@ -347,6 +403,7 @@ export default function AppLayout() {
           </div>
         </main>
       </div>
-    </div>
+      </div>
+    </WorkspaceModeContext.Provider>
   )
 }

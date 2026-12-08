@@ -1,6 +1,6 @@
 # InvoicePilot — AI-Powered Invoice & Expense Management Platform
 
-InvoicePilot is a full-stack invoice processing, OCR extraction, deterministic financial validation, categorization, analytics, and reporting platform built with **React + Vite + Tailwind CSS** on the frontend and **FastAPI + SQLAlchemy + SQLite** on the backend.
+InvoicePilot is a full-stack invoice processing, OCR extraction, deterministic financial validation, categorization, analytics, and reporting platform built with **React + Vite + Tailwind CSS** on the frontend and **FastAPI + SQLAlchemy** on the backend. Local Docker uses SQLite; hosted deployments can use PostgreSQL.
 
 ## Features
 
@@ -13,6 +13,7 @@ InvoicePilot is a full-stack invoice processing, OCR extraction, deterministic f
 - **Expense Categorization & Analytics**: Auto-categorization into 8 categories (`Food`, `Shopping`, `Travel`, `Medical`, `Office expenses`, `Utilities`, `Education`, `Other`) with manual override, vendor spending table, and month-over-month comparisons.
 - **AI Invoice Summary**: Executive summary generation combining deterministic validation checks with Gemini/Groq insights.
 - **PDF & Excel Reporting**: Individual invoice PDF, combined invoice ledger PDF, monthly expense PDF (ReportLab), monthly summary JSON, and multi-sheet `.xlsx` export (OpenPyXL).
+- **Personal & Retailer Modes**: Switch modes within an account. Personal mode highlights analytics and quick-access expense categories (Food, Shopping, Travel, Medical, and more); Retailer mode provides reports and invoice summaries. Shared invoice processing remains available in both modes.
 
 ## Project Structure
 
@@ -21,14 +22,15 @@ InvoicePilot is a full-stack invoice processing, OCR extraction, deterministic f
 ├── frontend/                  # React + Vite + Tailwind CSS + Recharts
 │   ├── src/
 │   │   ├── components/        # ProtectedRoute, KpiCard, StatusBadge
-│   │   ├── hooks/             # AuthProvider & useAuth
+│   │   ├── contexts/          # Workspace mode context
+│   │   ├── hooks/             # AuthProvider, useAuth, useTheme
 │   │   ├── layouts/           # AppLayout (Amazon-inspired top bar + sidebar)
 │   │   ├── pages/             # Dashboard, Upload, Invoices, InvoiceDetail, Extraction, Validation, Categories, Analytics, Reports, Settings, Login, Register
 │   │   ├── services/          # Axios API client with JWT interceptors
 │   │   └── utils/             # Currency/date formatters & category constants
 │   ├── package.json
 │   └── vite.config.js
-├── backend/                   # Python FastAPI + SQLAlchemy + SQLite
+├── backend/                   # Python FastAPI + SQLAlchemy + SQLite/PostgreSQL
 │   ├── main.py
 │   ├── config.py
 │   ├── database.py
@@ -80,6 +82,37 @@ docker compose down
 
 To remove the persisted database and uploads as well, run
 `docker compose down --volumes`.
+
+### Deploy frontend to Vercel and backend to Render/Railway
+
+Deploy the frontend and API as separate services:
+
+1. Create a managed PostgreSQL database and deploy the repository root with
+   `backend/Dockerfile` as the backend Dockerfile.
+2. Set backend environment variables in Render/Railway:
+   - `DATABASE_URL` to the provider's PostgreSQL URL (`postgres://` and
+     `postgresql://` URLs are normalized to psycopg automatically).
+   - `SECRET_KEY` to a unique generated value and `APP_ENV=production`.
+   - `CORS_ORIGINS` to the exact Vercel site origin(s).
+   - `WEB_CONCURRENCY` to a value appropriate for the instance CPU count.
+   - `DB_POOL_SIZE=5` and `DB_MAX_OVERFLOW=5` initially; each worker has its own
+     pool, so the maximum DB connections are approximately
+     `workers × (pool size + overflow)`.
+   - Add `GEMINI_API_KEY` or `GROQ_API_KEY` if AI extraction is required.
+3. Configure the backend upload directory at `/app/backend/uploads` and mount
+   persistent storage there. For multiple backend instances, uploads need
+   shared object storage; local filesystem uploads are not shared between replicas.
+4. Deploy `frontend/` as the Vercel project root with build command
+   `npm run build`, output directory `dist`, and build environment variable
+   `VITE_API_BASE_URL=https://<backend-host>/api`.
+
+The existing SQLite database and uploaded files are not automatically migrated
+to hosted services. Move them separately if they contain data you need to keep.
+For an initial target of 100 concurrent users, start with a PostgreSQL-backed
+instance sized for at least 2 vCPUs and configure workers to match available CPU,
+then load-test authenticated dashboard, invoice, and upload workflows in staging.
+This is a starting point, not a capacity guarantee; OCR and AI requests have
+different CPU and external-service limits.
 
 ### Run locally without Docker
 

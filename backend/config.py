@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
 
     DATABASE_URL: str = f"sqlite:///{(BASE_DIR / 'invoicepilot.db').as_posix()}"
+    DB_POOL_SIZE: int = 5
+    DB_MAX_OVERFLOW: int = 5
     UPLOAD_DIR: str = str(BASE_DIR / "uploads")
     MAX_UPLOAD_SIZE_MB: int = 15
 

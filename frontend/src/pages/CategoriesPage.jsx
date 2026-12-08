@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Tags, AlertCircle } from 'lucide-react'
 import { analyticsAPI, invoicesAPI } from '../services/api'
 import {
@@ -10,9 +10,13 @@ import {
 } from '../utils/formatters'
 
 export default function CategoriesPage() {
+  const [searchParams] = useSearchParams()
+  const initialCategory = searchParams.get('category')
   const [categories, setCategories] = useState([])
   const [invoices, setInvoices] = useState([])
-  const [selectedCat, setSelectedCat] = useState('')
+  const [selectedCat, setSelectedCat] = useState(() =>
+    EXPENSE_CATEGORIES.includes(initialCategory) ? initialCategory : ''
+  )
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
