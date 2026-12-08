@@ -52,6 +52,27 @@ def test_health_endpoint(test_env):
     assert res.json()["app"] == "InvoicePilot"
 
 
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "https://incomeai.vercel.app",
+        "https://incomeai-git-fix-register-team.vercel.app",
+    ],
+)
+def test_cors_allows_production_and_preview_vercel_origins(test_env, origin):
+    client, _, _ = test_env
+    response = client.options(
+        "/api/auth/register",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == origin
+
+
 def test_auth_lifecycle_and_profile(test_env):
     client, _, _ = test_env
 

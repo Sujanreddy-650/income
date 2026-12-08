@@ -83,33 +83,37 @@ docker compose down
 To remove the persisted database and uploads as well, run
 `docker compose down --volumes`.
 
-### Deploy frontend to Vercel and backend to Render/Railway
+### Deploy frontend and backend to Vercel
 
-Deploy the frontend and API as separate services:
+The root `vercel.json` defines two Vercel services in one project: the Vite
+frontend in `frontend/` and the FastAPI app in `backend/`. Set the Vercel project
+root to the repository root. Requests under `/api/` are routed to FastAPI with
+their original path (for example, `/api/auth/register`); all other requests go
+to the frontend, whose rewrite serves the SPA for routes such as `/login` and
+`/register`.
 
-1. Create a managed PostgreSQL database and deploy the repository root with
-   `backend/Dockerfile` as the backend Dockerfile.
-2. Set backend environment variables in Render/Railway:
-   - `DATABASE_URL` to the provider's PostgreSQL URL (`postgres://` and
-     `postgresql://` URLs are normalized to psycopg automatically).
-   - `SECRET_KEY` to a unique generated value and `APP_ENV=production`.
-   - `CORS_ORIGINS` to the exact Vercel site origin(s).
-   - `WEB_CONCURRENCY` to a value appropriate for the instance CPU count.
-   - `DB_POOL_SIZE=5` and `DB_MAX_OVERFLOW=5` initially; each worker has its own
-     pool, so the maximum DB connections are approximately
-     `workers × (pool size + overflow)`.
-   - Add `GEMINI_API_KEY` or `GROQ_API_KEY` if AI extraction is required.
-3. Configure the backend upload directory at `/app/backend/uploads` and mount
-   persistent storage there. For multiple backend instances, uploads need
-   shared object storage; local filesystem uploads are not shared between replicas.
-4. Deploy `frontend/` as the Vercel project root with build command
-   `npm run build`, output directory `dist`, and build environment variable
-   `VITE_API_BASE_URL=https://<backend-host>/api`. The included
-   `frontend/vercel.json` sends client-side routes such as `/login` to the SPA
-   entry point, preventing Vercel from returning a 404 on direct visits or
-   refreshes. Set the API URL in Vercel's project environment variables and
-   redeploy; without it, login requests default to the frontend origin and will
-   not reach the backend.
+The frontend API client defaults to `/api` and appends endpoint paths without
+duplicating the `/api` prefix. For this single-project deployment, leave
+`VITE_API_BASE_URL` unset or set it to `/api`.
+
+Set these backend environment variables in Vercel:
+
+- `APP_ENV=production` and a unique generated `SECRET_KEY`.
+- `DATABASE_URL` to managed PostgreSQL (`postgres://` and `postgresql://` URLs
+  are normalized to psycopg automatically). PostgreSQL is required for durable
+  user accounts and data in serverless deployments.
+- `CORS_ORIGINS` to include `https://incomeai.vercel.app` and any other
+  explicitly trusted origins. FastAPI also permits HTTPS origins matching
+  `*.vercel.app` for Vercel preview deployments.
+- Add `GEMINI_API_KEY` or `GROQ_API_KEY` if AI extraction is required.
+
+If `DATABASE_URL` is unset in production, the backend falls back to SQLite at
+`/tmp/invoicepilot.db`; relative SQLite paths and upload directories also fall
+back to `/tmp`. This avoids write attempts in Vercel's read-only deployment
+directory, but `/tmp` is ephemeral and may be isolated between function
+instances. Do not rely on this fallback for production persistence. Uploaded
+files stored in `/tmp/invoicepilot_uploads` are likewise temporary; use durable
+object storage for files that must survive requests or deployments.
 
 The existing SQLite database and uploaded files are not automatically migrated
 to hosted services. Move them separately if they contain data you need to keep.
