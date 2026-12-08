@@ -1,0 +1,345 @@
+import {
+  LayoutDashboard,
+  UploadCloud,
+  FileText,
+  Sparkles,
+  ShieldCheck,
+  Tags,
+  BarChart3,
+  FileSpreadsheet,
+  Settings,
+  Search,
+  Bell,
+  LogOut,
+  Menu,
+  X,
+  ChevronRight,
+  Plane,
+  User as UserIcon,
+} from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth'
+import { analyticsAPI } from '../services/api'
+
+const NAV_ITEMS = [
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/upload', label: 'Upload Invoices', icon: UploadCloud },
+  { to: '/invoices', label: 'All Invoices', icon: FileText },
+  { to: '/extraction', label: 'AI Extraction', icon: Sparkles },
+  { to: '/validation', label: 'Validation', icon: ShieldCheck },
+  { to: '/categories', label: 'Expense Categories', icon: Tags },
+  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
+  { to: '/reports', label: 'Reports', icon: FileSpreadsheet },
+  { to: '/settings', label: 'Settings', icon: Settings },
+]
+
+export default function AppLayout() {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [notifOpen, setNotifOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
+  const [alerts, setAlerts] = useState([])
+
+  useEffect(() => {
+    setSidebarOpen(false)
+    setNotifOpen(false)
+    setProfileOpen(false)
+  }, [location.pathname])
+
+  useEffect(() => {
+    let active = true
+    analyticsAPI
+      .dashboard()
+      .then((res) => {
+        if (!active) return
+        const d = res.data
+        const items = []
+        if (d.pending_review_count > 0) {
+          items.push({
+            id: 'review',
+            title: `${d.pending_review_count} invoice(s) awaiting review`,
+            desc: 'Confirm extracted fields and financial validation.',
+            to: '/validation',
+          })
+        }
+        if (d.pending_payment_count > 0) {
+          items.push({
+            id: 'payment',
+            title: `${d.pending_payment_count} pending payment approval(s)`,
+            desc: 'Human review required before marking paid.',
+            to: '/invoices',
+          })
+        }
+        if (d.validation_error_count > 0) {
+          items.push({
+            id: 'errors',
+            title: `${d.validation_error_count} invoice(s) with validation errors`,
+            desc: 'Inspect subtotal, tax, or duplicate alerts.',
+            to: '/validation',
+          })
+        }
+        setAlerts(items)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [location.pathname])
+
+  const handleSearch = (e) => {
+    e.preventDefault()
+    const q = searchQuery.trim()
+    navigate(q ? `/invoices?search=${encodeURIComponent(q)}` : '/invoices')
+  }
+
+  const handleLogout = async () => {
+    await logout()
+    navigate('/login')
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      {/* Top Amazon-inspired dark command header */}
+      <header className="sticky top-0 z-40 border-b border-slate-800 bg-[#131921] text-white shadow-sm">
+        <div className="flex h-15 items-center gap-3 px-4 lg:px-6">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            className="rounded-lg p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white lg:hidden"
+            aria-label="Toggle navigation"
+          >
+            {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+
+          {/* Brand */}
+          <NavLink to="/" className="flex shrink-0 items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-400 text-slate-950 shadow-xs">
+              <Plane className="h-4.5 w-4.5 -rotate-12 stroke-[2.4]" />
+            </div>
+            <div className="leading-tight">
+              <span className="text-base font-bold tracking-tight text-white">
+                Invoice<span className="text-amber-400">Pilot</span>
+              </span>
+              <span className="hidden text-[10px] font-medium tracking-wider text-slate-400 uppercase sm:block">
+                AI Financial Ops
+              </span>
+            </div>
+          </NavLink>
+
+          {/* Search bar */}
+          <form onSubmit={handleSearch} className="mx-2 flex max-w-xl flex-1 items-center">
+            <div className="flex w-full overflow-hidden rounded-lg bg-white ring-2 ring-transparent focus-within:ring-amber-400">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search invoices by vendor, invoice #, or category..."
+                className="w-full px-3.5 py-1.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="flex items-center justify-center bg-amber-400 px-3.5 text-slate-950 transition hover:bg-amber-300"
+                aria-label="Search invoices"
+              >
+                <Search className="h-4 w-4 stroke-[2.4]" />
+              </button>
+            </div>
+          </form>
+
+          {/* Right actions */}
+          <div className="ml-auto flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('/upload')}
+              className="hidden items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-amber-300 ring-1 ring-slate-700 transition hover:bg-slate-700 sm:inline-flex"
+            >
+              <UploadCloud className="h-3.5 w-3.5" />
+              Quick Upload
+            </button>
+
+            {/* Notifications */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifOpen(!notifOpen)
+                  setProfileOpen(false)
+                }}
+                className="relative rounded-lg p-2 text-slate-300 transition hover:bg-slate-800 hover:text-white"
+                aria-label="Notifications"
+              >
+                <Bell className="h-5 w-5" />
+                {alerts.length > 0 && (
+                  <span className="absolute top-1.5 right-1.5 flex h-2 w-2 rounded-full bg-amber-400" />
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-80 rounded-xl border border-slate-200 bg-white p-3 text-slate-900 shadow-xl">
+                  <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span className="text-xs font-bold tracking-wide text-slate-700 uppercase">
+                      Action Notifications
+                    </span>
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                      {alerts.length}
+                    </span>
+                  </div>
+                  {alerts.length === 0 ? (
+                    <p className="py-4 text-center text-xs text-slate-500">
+                      All invoices are reviewed and up to date.
+                    </p>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {alerts.map((a) => (
+                        <button
+                          key={a.id}
+                          type="button"
+                          onClick={() => {
+                            setNotifOpen(false)
+                            navigate(a.to)
+                          }}
+                          className="flex w-full items-start justify-between gap-2 rounded-lg p-2 text-left transition hover:bg-slate-50"
+                        >
+                          <div>
+                            <p className="text-xs font-semibold text-slate-800">{a.title}</p>
+                            <p className="text-[11px] text-slate-500">{a.desc}</p>
+                          </div>
+                          <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Profile dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileOpen(!profileOpen)
+                  setNotifOpen(false)
+                }}
+                className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left transition hover:bg-slate-800"
+              >
+                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-400/20 text-xs font-bold text-amber-300 ring-1 ring-amber-400/40">
+                  {(user?.full_name || user?.email || 'U').charAt(0).toUpperCase()}
+                </div>
+                <div className="hidden text-left md:block">
+                  <p className="max-w-[120px] truncate text-xs font-semibold text-white">
+                    {user?.full_name || 'Account'}
+                  </p>
+                  <p className="max-w-[120px] truncate text-[10px] text-slate-400">
+                    {user?.email}
+                  </p>
+                </div>
+              </button>
+
+              {profileOpen && (
+                <div className="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-1.5 text-slate-900 shadow-xl">
+                  <div className="border-b border-slate-100 px-3 py-2">
+                    <p className="truncate text-xs font-semibold text-slate-900">
+                      {user?.full_name}
+                    </p>
+                    <p className="truncate text-[11px] text-slate-500">{user?.email}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(false)
+                      navigate('/settings')
+                    }}
+                    className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                  >
+                    <UserIcon className="h-4 w-4 text-slate-500" />
+                    Profile & AI Settings
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Sign Out
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className="flex">
+        {/* Sidebar */}
+        <aside
+          className={`fixed inset-y-0 left-0 z-30 w-64 border-r border-slate-200 bg-white pt-15 transition-transform duration-200 lg:static lg:translate-x-0 lg:pt-0 ${
+            sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
+        >
+          <div className="flex h-[calc(100vh-3.75rem)] flex-col justify-between overflow-y-auto px-3 py-4">
+            <nav className="space-y-1">
+              <p className="px-3 pb-1.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                Workspace
+              </p>
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    className={({ isActive }) =>
+                      `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
+                        isActive
+                          ? 'bg-slate-900 text-white shadow-xs'
+                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                      }`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <Icon
+                          className={`h-4.5 w-4.5 shrink-0 ${
+                            isActive ? 'text-amber-400' : 'text-slate-400'
+                          }`}
+                        />
+                        <span>{item.label}</span>
+                      </>
+                    )}
+                  </NavLink>
+                )
+              })}
+            </nav>
+
+            <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+              <p className="text-xs font-semibold text-slate-800">Human-in-the-Loop</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                Financial math is validated deterministically with Python Decimal. Payments always require manual review.
+              </p>
+            </div>
+          </div>
+        </aside>
+
+        {/* Mobile backdrop */}
+        {sidebarOpen && (
+          <div
+            className="fixed inset-0 z-20 bg-slate-900/40 lg:hidden"
+            onClick={() => setSidebarOpen(false)}
+          />
+        )}
+
+        {/* Main content */}
+        <main className="min-w-0 flex-1 px-4 py-6 lg:px-8">
+          <div className="mx-auto max-w-7xl">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+    </div>
+  )
+}
