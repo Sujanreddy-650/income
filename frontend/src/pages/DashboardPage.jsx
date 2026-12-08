@@ -195,25 +195,27 @@ export default function DashboardPage() {
                 <AreaChart data={kpis.monthly_spending} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id="spendGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#0f172a" stopOpacity={0.22} />
-                      <stop offset="95%" stopColor="#0f172a" stopOpacity={0.01} />
+                      <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.34} />
+                      <stop offset="95%" stopColor="#22d3ee" stopOpacity={0.015} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                  <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#64748b' }} />
-                  <YAxis tick={{ fontSize: 12, fill: '#64748b' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#29334b" vertical={false} />
+                  <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#94a3b8' }} />
+                  <YAxis tick={{ fontSize: 12, fill: '#94a3b8' }} />
                   <Tooltip
                     formatter={(value) => [formatCurrency(value), 'Spending']}
                     contentStyle={{
                       borderRadius: '0.75rem',
-                      border: '1px solid #e2e8f0',
+                      border: '1px solid rgba(148, 163, 184, 0.2)',
+                      background: 'rgba(15, 21, 38, 0.96)',
+                      color: '#f8fafc',
                       fontSize: '12px',
                     }}
                   />
                   <Area
                     type="monotone"
                     dataKey="total"
-                    stroke="#0f172a"
+                    stroke="#a78bfa"
                     strokeWidth={2.5}
                     fill="url(#spendGradient)"
                   />

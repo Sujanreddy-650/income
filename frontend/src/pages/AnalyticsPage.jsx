@@ -45,9 +45,9 @@ export default function AnalyticsPage() {
   }
 
   const paidPendingData = [
-    { name: 'Paid', value: analytics.paid_vs_pending.paid || 0, color: '#10b981' },
-    { name: 'Pending', value: analytics.paid_vs_pending.pending || 0, color: '#f59e0b' },
-    { name: 'Overdue', value: analytics.paid_vs_pending.overdue || 0, color: '#ef4444' },
+    { name: 'Paid', value: analytics.paid_vs_pending.paid || 0, color: '#34d399' },
+    { name: 'Pending', value: analytics.paid_vs_pending.pending || 0, color: '#fbbf24' },
+    { name: 'Overdue', value: analytics.paid_vs_pending.overdue || 0, color: '#fb7185' },
   ].filter((x) => x.value > 0)
 
   return (
@@ -138,12 +138,20 @@ export default function AnalyticsPage() {
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={analytics.monthly_comparison}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                  <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#64748b' }} />
-                  <YAxis tick={{ fontSize: 12, fill: '#64748b' }} />
-                  <Tooltip formatter={(v) => formatCurrency(v)} />
-                  <Bar dataKey="paid" name="Paid" fill="#10b981" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="pending" name="Pending" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#29334b" vertical={false} />
+                  <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#94a3b8' }} />
+                  <YAxis tick={{ fontSize: 12, fill: '#94a3b8' }} />
+                  <Tooltip
+                    formatter={(v) => formatCurrency(v)}
+                    contentStyle={{
+                      borderRadius: '0.75rem',
+                      border: '1px solid rgba(148, 163, 184, 0.2)',
+                      background: 'rgba(15, 21, 38, 0.96)',
+                      color: '#f8fafc',
+                    }}
+                  />
+                  <Bar dataKey="paid" name="Paid" fill="#34d399" radius={[5, 5, 0, 0]} />
+                  <Bar dataKey="pending" name="Pending" fill="#fbbf24" radius={[5, 5, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -162,15 +170,23 @@ export default function AnalyticsPage() {
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={analytics.category_expenses} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
-                  <XAxis type="number" tick={{ fontSize: 11, fill: '#64748b' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#29334b" horizontal={false} />
+                  <XAxis type="number" tick={{ fontSize: 11, fill: '#94a3b8' }} />
                   <YAxis
                     type="category"
                     dataKey="category"
                     width={110}
-                    tick={{ fontSize: 12, fill: '#334155' }}
+                    tick={{ fontSize: 12, fill: '#cbd5e1' }}
                   />
-                  <Tooltip formatter={(v) => formatCurrency(v)} />
+                  <Tooltip
+                    formatter={(v) => formatCurrency(v)}
+                    contentStyle={{
+                      borderRadius: '0.75rem',
+                      border: '1px solid rgba(148, 163, 184, 0.2)',
+                      background: 'rgba(15, 21, 38, 0.96)',
+                      color: '#f8fafc',
+                    }}
+                  />
                   <Bar dataKey="total" radius={[0, 6, 6, 0]}>
                     {analytics.category_expenses.map((entry) => (
                       <Cell

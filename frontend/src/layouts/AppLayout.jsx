@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
+import ThemeToggle from '../components/ThemeToggle'
 import { useAuth } from '../hooks/useAuth'
 import { analyticsAPI } from '../services/api'
 
@@ -102,47 +103,48 @@ export default function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Top Amazon-inspired dark command header */}
-      <header className="sticky top-0 z-40 border-b border-slate-800 bg-[#131921] text-white shadow-sm">
-        <div className="flex h-15 items-center gap-3 px-4 lg:px-6">
+    <div className="app-frame min-h-screen text-slate-100">
+      {/* Workspace header */}
+      <header className="app-header sticky top-0 z-40 border-b text-white">
+        <div className="app-topbar-inner flex items-center gap-3 px-4 lg:px-6">
           <button
             type="button"
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="rounded-lg p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white lg:hidden"
+            className="rounded-lg p-2 text-slate-300 hover:bg-slate-800 hover:text-white lg:hidden"
             aria-label="Toggle navigation"
+            aria-expanded={sidebarOpen}
           >
             {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
 
           {/* Brand */}
           <NavLink to="/" className="flex shrink-0 items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-400 text-slate-950 shadow-xs">
+            <div className="app-brand-mark flex h-9 w-9 items-center justify-center rounded-xl text-white">
               <Plane className="h-4.5 w-4.5 -rotate-12 stroke-[2.4]" />
             </div>
             <div className="leading-tight">
               <span className="text-base font-bold tracking-tight text-white">
-                Invoice<span className="text-amber-400">Pilot</span>
+                Invoice<span className="bg-linear-to-r from-violet-300 to-cyan-300 bg-clip-text text-transparent">Pilot</span>
               </span>
-              <span className="hidden text-[10px] font-medium tracking-wider text-slate-400 uppercase sm:block">
+              <span className="hidden text-[10px] font-medium tracking-[0.18em] text-slate-400 uppercase sm:block">
                 AI Financial Ops
               </span>
             </div>
           </NavLink>
 
           {/* Search bar */}
-          <form onSubmit={handleSearch} className="mx-2 flex max-w-xl flex-1 items-center">
-            <div className="flex w-full overflow-hidden rounded-lg bg-white ring-2 ring-transparent focus-within:ring-amber-400">
+          <form onSubmit={handleSearch} className="app-search-form mx-2 flex max-w-xl flex-1 items-center">
+            <div className="app-search flex w-full overflow-hidden rounded-xl">
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search invoices by vendor, invoice #, or category..."
-                className="w-full px-3.5 py-1.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none"
+                className="w-full bg-transparent px-3.5 py-2 text-sm placeholder-slate-400 focus:outline-none"
               />
               <button
                 type="submit"
-                className="flex items-center justify-center bg-amber-400 px-3.5 text-slate-950 transition hover:bg-amber-300"
+                className="flex items-center justify-center px-3.5"
                 aria-label="Search invoices"
               >
                 <Search className="h-4 w-4 stroke-[2.4]" />
@@ -155,11 +157,13 @@ export default function AppLayout() {
             <button
               type="button"
               onClick={() => navigate('/upload')}
-              className="hidden items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-amber-300 ring-1 ring-slate-700 transition hover:bg-slate-700 sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-xl border border-violet-400/20 bg-violet-400/10 px-3.5 py-2 text-xs font-semibold text-violet-200 transition hover:bg-violet-400/15 sm:inline-flex"
             >
               <UploadCloud className="h-3.5 w-3.5" />
               Quick Upload
             </button>
+
+            <ThemeToggle />
 
             {/* Notifications */}
             <div className="relative">
@@ -169,7 +173,7 @@ export default function AppLayout() {
                   setNotifOpen(!notifOpen)
                   setProfileOpen(false)
                 }}
-                className="relative rounded-lg p-2 text-slate-300 transition hover:bg-slate-800 hover:text-white"
+                className="relative rounded-xl p-2.5 text-slate-300 transition hover:bg-slate-800 hover:text-white"
                 aria-label="Notifications"
               >
                 <Bell className="h-5 w-5" />
@@ -179,17 +183,17 @@ export default function AppLayout() {
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 rounded-xl border border-slate-200 bg-white p-3 text-slate-900 shadow-xl">
+                <div className="app-popover absolute right-0 mt-3 w-80 max-w-[calc(100vw-1.5rem)] rounded-2xl p-3">
                   <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-2">
-                    <span className="text-xs font-bold tracking-wide text-slate-700 uppercase">
+                    <span className="text-xs font-bold tracking-wide text-slate-200 uppercase">
                       Action Notifications
                     </span>
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                    <span className="rounded-full border border-violet-300/20 bg-violet-400/10 px-2 py-0.5 text-[11px] font-semibold text-violet-200">
                       {alerts.length}
                     </span>
                   </div>
                   {alerts.length === 0 ? (
-                    <p className="py-4 text-center text-xs text-slate-500">
+                    <p className="py-4 text-center text-xs text-slate-400">
                       All invoices are reviewed and up to date.
                     </p>
                   ) : (
@@ -202,10 +206,10 @@ export default function AppLayout() {
                             setNotifOpen(false)
                             navigate(a.to)
                           }}
-                          className="flex w-full items-start justify-between gap-2 rounded-lg p-2 text-left transition hover:bg-slate-50"
+                          className="flex w-full items-start justify-between gap-2 rounded-xl p-2.5 text-left transition hover:bg-slate-50"
                         >
                           <div>
-                            <p className="text-xs font-semibold text-slate-800">{a.title}</p>
+                            <p className="text-xs font-semibold text-slate-100">{a.title}</p>
                             <p className="text-[11px] text-slate-500">{a.desc}</p>
                           </div>
                           <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
@@ -225,9 +229,9 @@ export default function AppLayout() {
                   setProfileOpen(!profileOpen)
                   setNotifOpen(false)
                 }}
-                className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left transition hover:bg-slate-800"
+                className="flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-left transition hover:bg-slate-800"
               >
-                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-400/20 text-xs font-bold text-amber-300 ring-1 ring-amber-400/40">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full border border-violet-300/25 bg-linear-to-br from-violet-500/30 to-cyan-500/20 text-xs font-bold text-violet-100">
                   {(user?.full_name || user?.email || 'U').charAt(0).toUpperCase()}
                 </div>
                 <div className="hidden text-left md:block">
@@ -241,9 +245,9 @@ export default function AppLayout() {
               </button>
 
               {profileOpen && (
-                <div className="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-1.5 text-slate-900 shadow-xl">
+                <div className="app-popover absolute right-0 mt-3 w-60 rounded-2xl p-1.5">
                   <div className="border-b border-slate-100 px-3 py-2">
-                    <p className="truncate text-xs font-semibold text-slate-900">
+                    <p className="truncate text-xs font-semibold text-slate-100">
                       {user?.full_name}
                     </p>
                     <p className="truncate text-[11px] text-slate-500">{user?.email}</p>
@@ -254,7 +258,7 @@ export default function AppLayout() {
                       setProfileOpen(false)
                       navigate('/settings')
                     }}
-                    className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                    className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-medium text-slate-200 hover:bg-slate-100"
                   >
                     <UserIcon className="h-4 w-4 text-slate-500" />
                     Profile & AI Settings
@@ -262,7 +266,7 @@ export default function AppLayout() {
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50"
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-medium text-rose-300 hover:bg-rose-50"
                   >
                     <LogOut className="h-4 w-4" />
                     Sign Out
@@ -277,13 +281,13 @@ export default function AppLayout() {
       <div className="flex">
         {/* Sidebar */}
         <aside
-          className={`fixed inset-y-0 left-0 z-30 w-64 border-r border-slate-200 bg-white pt-15 transition-transform duration-200 lg:static lg:translate-x-0 lg:pt-0 ${
+          className={`app-sidebar fixed inset-y-0 left-0 z-30 w-64 border-r pt-[4.25rem] transition-transform duration-300 lg:static lg:translate-x-0 lg:pt-0 ${
             sidebarOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
-          <div className="flex h-[calc(100vh-3.75rem)] flex-col justify-between overflow-y-auto px-3 py-4">
+          <div className="flex h-[calc(100vh-4.25rem)] flex-col justify-between overflow-y-auto px-3 py-5 lg:h-[calc(100vh-4.25rem)]">
             <nav className="space-y-1">
-              <p className="px-3 pb-1.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+              <p className="px-3 pb-2 text-[10px] font-bold tracking-[0.2em] text-slate-500 uppercase">
                 Workspace
               </p>
               {NAV_ITEMS.map((item) => {
@@ -294,10 +298,10 @@ export default function AppLayout() {
                     to={item.to}
                     end={item.end}
                     className={({ isActive }) =>
-                      `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${
+                      `app-nav-link flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium ${
                         isActive
-                          ? 'bg-slate-900 text-white shadow-xs'
-                          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                          ? 'is-active'
+                          : ''
                       }`
                     }
                   >
@@ -305,7 +309,7 @@ export default function AppLayout() {
                       <>
                         <Icon
                           className={`h-4.5 w-4.5 shrink-0 ${
-                            isActive ? 'text-amber-400' : 'text-slate-400'
+                            isActive ? 'text-violet-200' : 'text-slate-500'
                           }`}
                         />
                         <span>{item.label}</span>
@@ -316,8 +320,11 @@ export default function AppLayout() {
               })}
             </nav>
 
-            <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-              <p className="text-xs font-semibold text-slate-800">Human-in-the-Loop</p>
+            <div className="mt-6 rounded-2xl border border-violet-300/15 bg-linear-to-br from-violet-500/10 via-slate-900/30 to-cyan-500/10 p-4">
+              <div className="mb-2 flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-violet-300" />
+                <p className="text-xs font-semibold text-slate-100">Human-in-the-Loop</p>
+              </div>
               <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
                 Financial math is validated deterministically with Python Decimal. Payments always require manual review.
               </p>
@@ -328,14 +335,14 @@ export default function AppLayout() {
         {/* Mobile backdrop */}
         {sidebarOpen && (
           <div
-            className="fixed inset-0 z-20 bg-slate-900/40 lg:hidden"
+            className="app-overlay fixed inset-0 z-20 bg-slate-950/75 backdrop-blur-sm lg:hidden"
             onClick={() => setSidebarOpen(false)}
           />
         )}
 
         {/* Main content */}
-        <main className="min-w-0 flex-1 px-4 py-6 lg:px-8">
-          <div className="mx-auto max-w-7xl">
+        <main className="app-main min-w-0 flex-1 px-4 py-7 lg:px-8 lg:py-9">
+          <div className="mx-auto max-w-[1440px]">
             <Outlet />
           </div>
         </main>

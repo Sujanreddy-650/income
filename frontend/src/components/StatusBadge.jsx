@@ -3,52 +3,52 @@ import { CheckCircle2, AlertTriangle, XCircle, Clock, FileCheck } from 'lucide-r
 const STATUS_MAP = {
   valid: {
     label: 'Valid',
-    bg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    theme: 'success',
     icon: CheckCircle2,
   },
   warning: {
     label: 'Warning',
-    bg: 'bg-amber-50 text-amber-700 border-amber-200',
+    theme: 'warning',
     icon: AlertTriangle,
   },
   error: {
     label: 'Error',
-    bg: 'bg-rose-50 text-rose-700 border-rose-200',
+    theme: 'danger',
     icon: XCircle,
   },
   paid: {
     label: 'Paid',
-    bg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    theme: 'success',
     icon: CheckCircle2,
   },
   pending: {
     label: 'Pending',
-    bg: 'bg-amber-50 text-amber-700 border-amber-200',
+    theme: 'warning',
     icon: Clock,
   },
   overdue: {
     label: 'Overdue',
-    bg: 'bg-rose-50 text-rose-700 border-rose-200',
+    theme: 'danger',
     icon: XCircle,
   },
   confirmed: {
     label: 'Confirmed',
-    bg: 'bg-sky-50 text-sky-700 border-sky-200',
+    theme: 'info',
     icon: FileCheck,
   },
   needs_review: {
     label: 'Needs Review',
-    bg: 'bg-amber-50 text-amber-700 border-amber-200',
+    theme: 'warning',
     icon: AlertTriangle,
   },
   uploaded: {
     label: 'Uploaded',
-    bg: 'bg-slate-100 text-slate-700 border-slate-200',
+    theme: 'neutral',
     icon: Clock,
   },
   extracted: {
     label: 'Extracted',
-    bg: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    theme: 'accent',
     icon: FileCheck,
   },
 }
@@ -57,7 +57,7 @@ export default function StatusBadge({ status, size = 'sm' }) {
   const key = (status || 'pending').toLowerCase()
   const cfg = STATUS_MAP[key] || {
     label: status || 'Unknown',
-    bg: 'bg-slate-100 text-slate-700 border-slate-200',
+    theme: 'neutral',
     icon: Clock,
   }
   const Icon = cfg.icon
@@ -65,7 +65,7 @@ export default function StatusBadge({ status, size = 'sm' }) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border font-medium ${pad} ${cfg.bg}`}
+      className={`status-badge status-${cfg.theme} inline-flex items-center gap-1.5 rounded-full font-medium ${pad}`}
     >
       <Icon className="h-3.5 w-3.5 shrink-0" />
       <span>{cfg.label}</span>

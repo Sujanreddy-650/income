@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Plane, Lock, Mail, AlertCircle, ArrowRight } from 'lucide-react'
+import { Plane, Lock, Mail, AlertCircle, ArrowRight, ShieldCheck, Sparkles } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { getErrorMessage } from '../utils/formatters'
+import ThemeToggle from '../components/ThemeToggle'
 
 export default function LoginPage() {
   const { login } = useAuth()
@@ -27,59 +28,116 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-slate-950 px-4 py-12 sm:px-6 lg:px-8">
-      <div className="mx-auto w-full max-w-md">
-        <div className="mb-8 flex flex-col items-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-400 text-slate-950 shadow-lg">
-            <Plane className="h-6 w-6 -rotate-12 stroke-[2.4]" />
+    <div className="auth-shell">
+      <section className="auth-showcase">
+        <div className="relative z-10 flex items-center gap-3">
+          <div className="auth-brand-mark flex h-11 w-11 items-center justify-center rounded-2xl">
+            <Plane className="h-5 w-5 -rotate-12 stroke-[2.4]" />
           </div>
-          <h1 className="mt-4 text-2xl font-bold tracking-tight text-white">
-            Invoice<span className="text-amber-400">Pilot</span>
-          </h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Sign in to your AI-powered invoice & expense workspace
-          </p>
+          <div className="leading-tight">
+            <p className="text-lg font-bold tracking-tight text-white">
+              Invoice<span className="text-violet-300">Pilot</span>
+            </p>
+            <p className="text-[10px] font-medium tracking-[0.2em] text-slate-400 uppercase">
+              AI financial operations
+            </p>
+          </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-800 bg-white p-8 shadow-2xl">
+        <div className="auth-orb" aria-hidden="true" />
+        <div className="auth-showcase-copy">
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-violet-300/20 bg-violet-400/10 px-3 py-1.5 text-xs font-medium text-violet-200">
+            <Sparkles className="h-3.5 w-3.5" />
+            A clearer view of every transaction
+          </div>
+          <h2>
+            Invoice intelligence,
+            <br />
+            <span>in its element.</span>
+          </h2>
+          <p className="mt-6 max-w-lg text-base leading-7 text-slate-400">
+            Bring invoice capture, human review, financial validation, and expense insights into one calm, connected workspace.
+          </p>
+          <div className="mt-9 flex flex-wrap gap-3">
+            {['AI-assisted extraction', 'Deterministic validation', 'Human-approved payments'].map((feature) => (
+              <span
+                key={feature}
+                className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.035] px-3 py-2 text-xs text-slate-300"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_10px_rgba(34,211,238,.65)]" />
+                {feature}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="relative z-10 flex items-center gap-2 text-xs text-slate-500">
+          <ShieldCheck className="h-4 w-4 text-emerald-300" />
+          Your financial workspace, protected
+        </div>
+      </section>
+
+      <main className="auth-panel">
+        <ThemeToggle className="auth-theme-toggle" />
+        <div className="auth-card">
+          <div className="auth-compact-brand">
+            <span className="auth-brand-mark flex h-10 w-10 items-center justify-center rounded-xl">
+              <Plane className="h-4.5 w-4.5 -rotate-12 stroke-[2.4]" />
+            </span>
+            <span className="text-sm font-bold tracking-tight text-white">
+              Invoice<span className="text-violet-300">Pilot</span>
+            </span>
+          </div>
+          <div className="mb-8">
+            <p className="mb-2 text-xs font-semibold tracking-[0.18em] text-violet-300 uppercase">
+              Welcome back
+            </p>
+            <h1 className="text-3xl font-semibold tracking-tight text-white">
+              Sign in to your workspace
+            </h1>
+            <p className="mt-2 text-sm leading-6 text-slate-400">
+              Pick up where your financial operations left off.
+            </p>
+          </div>
+
           {error && (
-            <div className="mb-4 flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+            <div className="mb-5 flex items-center gap-2 rounded-xl border border-rose-400/20 bg-rose-500/10 px-3.5 py-3 text-xs font-medium text-rose-200">
               <AlertCircle className="h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              <label className="mb-2 block text-xs font-semibold text-slate-300">
                 Email Address
               </label>
               <div className="relative">
-                <Mail className="absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+                <Mail className="absolute top-3 left-3.5 h-4 w-4 text-slate-500" />
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@company.com"
-                  className="w-full rounded-lg border border-slate-300 py-2 pr-3 pl-9 text-sm text-slate-900 focus:border-slate-900 focus:ring-2 focus:ring-amber-400/50 focus:outline-none"
+                  className="w-full rounded-xl py-3 pr-4 pl-10 text-sm"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              <label className="mb-2 block text-xs font-semibold text-slate-300">
                 Password
               </label>
               <div className="relative">
-                <Lock className="absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+                <Lock className="absolute top-3 left-3.5 h-4 w-4 text-slate-500" />
                 <input
                   type="password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
-                  className="w-full rounded-lg border border-slate-300 py-2 pr-3 pl-9 text-sm text-slate-900 focus:border-slate-900 focus:ring-2 focus:ring-amber-400/50 focus:outline-none"
+                  className="w-full rounded-xl py-3 pr-4 pl-10 text-sm"
                 />
               </div>
             </div>
@@ -87,21 +145,21 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
             >
               {loading ? 'Signing in...' : 'Sign In'}
-              {!loading && <ArrowRight className="h-4 w-4 text-amber-400" />}
+              {!loading && <ArrowRight className="h-4 w-4" />}
             </button>
           </form>
 
-          <p className="mt-6 text-center text-xs text-slate-500">
+          <p className="auth-footer mt-7 border-t pt-5 text-center text-xs text-slate-400">
             New to InvoicePilot?{' '}
-            <Link to="/register" className="font-semibold text-slate-900 underline decoration-amber-400 underline-offset-2 hover:text-amber-600">
+            <Link to="/register" className="font-semibold underline decoration-violet-400/60 underline-offset-4">
               Create an account
             </Link>
           </p>
         </div>
-      </div>
+      </main>
     </div>
   )
 }
