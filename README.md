@@ -104,7 +104,12 @@ Deploy the frontend and API as separate services:
    shared object storage; local filesystem uploads are not shared between replicas.
 4. Deploy `frontend/` as the Vercel project root with build command
    `npm run build`, output directory `dist`, and build environment variable
-   `VITE_API_BASE_URL=https://<backend-host>/api`.
+   `VITE_API_BASE_URL=https://<backend-host>/api`. The included
+   `frontend/vercel.json` sends client-side routes such as `/login` to the SPA
+   entry point, preventing Vercel from returning a 404 on direct visits or
+   refreshes. Set the API URL in Vercel's project environment variables and
+   redeploy; without it, login requests default to the frontend origin and will
+   not reach the backend.
 
 The existing SQLite database and uploaded files are not automatically migrated
 to hosted services. Move them separately if they contain data you need to keep.
