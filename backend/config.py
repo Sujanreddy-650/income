@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     )
 
     model_config = SettingsConfigDict(
-        env_file=[str(ROOT_DIR / ".env"), str(BASE_DIR / ".env")],
+        env_file=str(ROOT_DIR / ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
     )

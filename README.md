@@ -55,7 +55,7 @@ Copy the environment template and configure MongoDB Atlas, a unique `SECRET_KEY`
 and AI provider keys if needed:
 
 ```bash
-cp .env.example backend/.env
+cp .env.example .env
 ```
 
 Start the backend:
@@ -82,7 +82,8 @@ Open `http://localhost:5173`.
 
 The root `vercel.json` defines two Vercel services in one project: the Vite
 frontend in `frontend/` and the FastAPI app in `backend/`. Set the Vercel project
-root to the repository root. Requests under `/api/` are routed to FastAPI with
+root to the repository root and set its Framework Preset to **Services** in
+Project Settings → Build & Deployment. Requests under `/api/` are routed to FastAPI with
 their original path (for example, `/api/auth/register`); all other requests go
 to the frontend, whose rewrite serves the SPA for routes such as `/login` and
 `/register`.
