@@ -1,6 +1,5 @@
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
-from typing import Optional
-from sqlalchemy.orm import Session
+from typing import Optional, Any
 
 from models.invoice import Invoice
 
@@ -20,7 +19,7 @@ def to_decimal(value, default: str = "0.00") -> Decimal:
         return Decimal(default)
 
 
-def validate_invoice_financials(invoice: Invoice, db: Optional[Session] = None) -> dict:
+def validate_invoice_financials(invoice: Invoice, db: Optional[Any] = None) -> dict:
     """
     Deterministic financial validation using Python Decimal.
     AI must never perform final financial calculations.

@@ -1,103 +1,60 @@
 from datetime import datetime, timezone
 from decimal import Decimal
-from sqlalchemy import (
-    Column,
-    Integer,
-    String,
-    Text,
-    DateTime,
-    Numeric,
-    Boolean,
-    ForeignKey,
-    JSON,
-)
-from sqlalchemy.orm import relationship
 
-from database import Base
+from database import DocumentModel, Field
 
 
-class Invoice(Base):
-    __tablename__ = "invoices"
-
-    id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(
-        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-
-    # Uploaded file metadata
-    original_filename = Column(String(255), nullable=False)
-    stored_filename = Column(String(255), nullable=False)
-    file_path = Column(String(500), nullable=False)
-    file_type = Column(String(50), nullable=False)
-    file_size = Column(Integer, nullable=False, default=0)
-
-    # Processing state
-    status = Column(String(32), default="uploaded", nullable=False)
-    raw_ocr_text = Column(Text, nullable=True)
-    ai_provider_used = Column(String(32), nullable=True)
-    ai_extracted_json = Column(JSON, nullable=True)
-
-    # Extracted & user-reviewed invoice metadata
-    vendor_name = Column(String(255), nullable=True, index=True)
-    vendor_address = Column(Text, nullable=True)
-    invoice_number = Column(String(128), nullable=True, index=True)
-    invoice_date = Column(String(32), nullable=True, index=True)
-    due_date = Column(String(32), nullable=True)
-    currency = Column(String(10), default="INR", nullable=False)
-
-    # Financial fields (Decimal / Numeric precision)
-    subtotal = Column(Numeric(14, 2), default=Decimal("0.00"), nullable=False)
-    discount = Column(Numeric(14, 2), default=Decimal("0.00"), nullable=False)
-    gst_rate = Column(Numeric(6, 2), default=Decimal("0.00"), nullable=False)
-    gst_amount = Column(Numeric(14, 2), default=Decimal("0.00"), nullable=False)
-    tax_amount = Column(Numeric(14, 2), default=Decimal("0.00"), nullable=False)
-    total_amount = Column(Numeric(14, 2), default=Decimal("0.00"), nullable=False)
-
-    payment_method = Column(String(64), nullable=True)
-    payment_status = Column(String(32), default="pending", nullable=False, index=True)
-    category = Column(String(64), default="Other", nullable=False, index=True)
-
-    # Validation & confirmation
-    validation_status = Column(String(32), default="pending", nullable=False, index=True)
-    validation_report = Column(JSON, nullable=True)
-    is_confirmed = Column(Boolean, default=False, nullable=False)
-    notes = Column(Text, nullable=True)
-
-    # AI Summary
-    ai_summary = Column(JSON, nullable=True)
-
-    created_at = Column(
-        DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
-        nullable=False,
-    )
-    updated_at = Column(
-        DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
-        nullable=False,
-    )
-
-    owner = relationship("User", back_populates="invoices")
-    items = relationship(
-        "InvoiceItem",
-        back_populates="invoice",
-        cascade="all, delete-orphan",
-        order_by="InvoiceItem.id",
-    )
+class InvoiceItem(DocumentModel):
+    collection = "invoice_items"
+    fields = ("id", "invoice_id", "product_name", "description", "quantity", "unit_price", "line_total")
+    id = Field()
+    invoice_id = Field()
+    product_name = Field()
+    description = Field()
+    quantity = Field(default=Decimal("1.000"))
+    unit_price = Field(default=Decimal("0.00"))
+    line_total = Field(default=Decimal("0.00"))
 
 
-class InvoiceItem(Base):
-    __tablename__ = "invoice_items"
+class Invoice(DocumentModel):
+    collection = "invoices"
+    fields = ("id", "user_id", "original_filename", "stored_filename", "file_path", "file_type", "file_size", "status", "raw_ocr_text", "ai_provider_used", "ai_extracted_json", "vendor_name", "vendor_address", "invoice_number", "invoice_date", "due_date", "currency", "subtotal", "discount", "gst_rate", "gst_amount", "tax_amount", "total_amount", "payment_method", "payment_status", "category", "validation_status", "validation_report", "is_confirmed", "notes", "ai_summary", "created_at", "updated_at", "items")
+    id = Field()
+    user_id = Field()
+    original_filename = Field()
+    stored_filename = Field()
+    file_path = Field()
+    file_type = Field()
+    file_size = Field(default=0)
+    status = Field(default="uploaded")
+    raw_ocr_text = Field()
+    ai_provider_used = Field()
+    ai_extracted_json = Field()
+    vendor_name = Field()
+    vendor_address = Field()
+    invoice_number = Field()
+    invoice_date = Field()
+    due_date = Field()
+    currency = Field(default="INR")
+    subtotal = Field(default=Decimal("0.00"))
+    discount = Field(default=Decimal("0.00"))
+    gst_rate = Field(default=Decimal("0.00"))
+    gst_amount = Field(default=Decimal("0.00"))
+    tax_amount = Field(default=Decimal("0.00"))
+    total_amount = Field(default=Decimal("0.00"))
+    payment_method = Field()
+    payment_status = Field(default="pending")
+    category = Field(default="Other")
+    validation_status = Field(default="pending")
+    validation_report = Field()
+    is_confirmed = Field(default=False)
+    notes = Field()
+    ai_summary = Field()
+    created_at = Field(default=lambda: datetime.now(timezone.utc))
+    updated_at = Field(default=lambda: datetime.now(timezone.utc))
+    items = Field(default=list)
 
-    id = Column(Integer, primary_key=True, index=True)
-    invoice_id = Column(
-        Integer, ForeignKey("invoices.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    product_name = Column(String(255), nullable=False)
-    description = Column(Text, nullable=True)
-    quantity = Column(Numeric(12, 3), default=Decimal("1.000"), nullable=False)
-    unit_price = Column(Numeric(14, 2), default=Decimal("0.00"), nullable=False)
-    line_total = Column(Numeric(14, 2), default=Decimal("0.00"), nullable=False)
-
-    invoice = relationship("Invoice", back_populates="items")
+    def __init__(self, **kwargs):
+        raw_items = kwargs.pop("items", [])
+        super().__init__(**kwargs)
+        self.items = [item if isinstance(item, InvoiceItem) else InvoiceItem(**item) for item in raw_items]

@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from config import get_settings
-from database import Base, engine
+from database import client
 import models  # noqa: F401
 from routers import ai, analytics, auth, invoices, reports
 
@@ -14,7 +14,10 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
-    Base.metadata.create_all(bind=engine)
+    client.admin.command("ping")
+    from database import mongo_db
+    mongo_db.users.create_index("email", unique=True)
+    mongo_db.invoices.create_index([("user_id", 1), ("created_at", -1)])
     yield
 
 

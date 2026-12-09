@@ -1,6 +1,6 @@
 # InvoicePilot — AI-Powered Invoice & Expense Management Platform
 
-InvoicePilot is a full-stack invoice processing, OCR extraction, deterministic financial validation, categorization, analytics, and reporting platform built with **React + Vite + Tailwind CSS** on the frontend and **FastAPI + SQLAlchemy** on the backend. Local Docker uses SQLite; hosted deployments can use PostgreSQL.
+InvoicePilot is a full-stack invoice processing, OCR extraction, deterministic financial validation, categorization, analytics, and reporting platform built with **React + Vite + Tailwind CSS** on the frontend and **FastAPI + MongoDB** on the backend.
 
 ## Features
 
@@ -30,7 +30,7 @@ InvoicePilot is a full-stack invoice processing, OCR extraction, deterministic f
 │   │   └── utils/             # Currency/date formatters & category constants
 │   ├── package.json
 │   └── vite.config.js
-├── backend/                   # Python FastAPI + SQLAlchemy + SQLite/PostgreSQL
+├── backend/                   # Python FastAPI + MongoDB
 │   ├── main.py
 │   ├── config.py
 │   ├── database.py
@@ -49,39 +49,34 @@ InvoicePilot is a full-stack invoice processing, OCR extraction, deterministic f
 
 ## Quick Start
 
-### Run with Docker Compose
+### Run locally
 
-Install Docker with Docker Compose, then run these commands from the project root:
-
-```bash
-cp .env.example .env
-```
-
-Generate a signing key and set `SECRET_KEY` in `.env`; also set
-`APP_ENV=production`. Add a `GEMINI_API_KEY` or `GROQ_API_KEY` if you want to
-use AI extraction. For example, generate a key with:
+Copy the environment template and configure MongoDB Atlas, a unique `SECRET_KEY`,
+and AI provider keys if needed:
 
 ```bash
-python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+cp .env.example backend/.env
 ```
 
-Then start the application:
+Start the backend:
 
 ```bash
-docker compose up --build -d
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate   # On Windows PowerShell: .\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+uvicorn main:app --reload --port 8000
 ```
 
-Open `http://localhost:8080` (or the port configured by `APP_PORT` in `.env`).
-The frontend container serves the built app and proxies `/api` requests to the
-backend. SQLite data and uploaded invoices are stored in Docker volumes and
-survive container recreation. To stop the services without deleting that data:
+In a second terminal, start the frontend:
 
 ```bash
-docker compose down
+cd frontend
+npm install
+npm run dev
 ```
 
-To remove the persisted database and uploads as well, run
-`docker compose down --volumes`.
+Open `http://localhost:5173`.
 
 ### Deploy frontend and backend to Vercel
 
@@ -99,55 +94,20 @@ duplicating the `/api` prefix. For this single-project deployment, leave
 Set these backend environment variables in Vercel:
 
 - `APP_ENV=production` and a unique generated `SECRET_KEY`.
-- `DATABASE_URL` to managed PostgreSQL (`postgres://` and `postgresql://` URLs
-  are normalized to psycopg automatically). PostgreSQL is required for durable
-  user accounts and data in serverless deployments.
+- `MONGODB_URI` to your MongoDB Atlas connection string and `MONGODB_DATABASE`
+  to the database name. Keep the URI in the deployment environment settings.
 - `CORS_ORIGINS` to include `https://incomeai.vercel.app` and any other
   explicitly trusted origins. FastAPI also permits HTTPS origins matching
   `*.vercel.app` for Vercel preview deployments.
 - Add `GEMINI_API_KEY` or `GROQ_API_KEY` if AI extraction is required.
 
-The backend refuses to start in production unless `DATABASE_URL` is configured
-and `SECRET_KEY` is a unique value. Use managed PostgreSQL on Vercel: serverless
-instances cannot share local SQLite files, and `/tmp` is ephemeral. A
-self-hosted deployment may use SQLite only when its absolute database path is
-on a persistent volume. Uploaded files stored in `/tmp/invoicepilot_uploads`
-are temporary; use durable object storage for files that must survive requests
-or deployments.
+The backend refuses to start in production unless `MONGODB_URI` is configured
+and `SECRET_KEY` is a unique value. Uploaded files stored in
+`/tmp/invoicepilot_uploads` are temporary; use durable object storage for files
+that must survive requests or deployments.
 
-The existing SQLite database and uploaded files are not automatically migrated
-to hosted services. Move them separately if they contain data you need to keep.
-For an initial target of 100 concurrent users, start with a PostgreSQL-backed
-instance sized for at least 2 vCPUs and configure workers to match available CPU,
-then load-test authenticated dashboard, invoice, and upload workflows in staging.
-This is a starting point, not a capacity guarantee; OCR and AI requests have
-different CPU and external-service limits.
-
-### Run locally without Docker
-
-### 1. Configure Environment
-Copy `.env.example` to `backend/.env`, set a unique `SECRET_KEY`, and configure
-`GEMINI_API_KEY` and/or `GROQ_API_KEY` if needed:
-```bash
-cp .env.example backend/.env
-```
-
-### 2. Backend Setup & Run
-```bash
-cd backend
-python3 -m venv .venv
-source .venv/bin/activate   # On Windows PowerShell: .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-uvicorn main:app --reload --port 8000
-```
-
-### 3. Frontend Setup & Run
-```bash
-cd frontend
-npm install
-npm run dev
-```
-Open `http://localhost:5173`.
+Existing SQL database records and uploaded files are not automatically migrated
+to MongoDB. Move them separately if they contain data you need to keep.
 
 ## Running Tests
 
