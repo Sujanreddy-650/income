@@ -3,6 +3,7 @@ from decimal import Decimal
 from unittest.mock import patch
 
 import openpyxl
+import pytest
 from PIL import Image
 from reportlab.lib.pagesizes import letter
 from reportlab.pdfgen import canvas

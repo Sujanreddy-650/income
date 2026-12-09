@@ -45,12 +45,27 @@ class Settings(BaseSettings):
 
         if not self.DATABASE_URL.strip():
             if production:
-                self.DATABASE_URL = "sqlite:////tmp/invoicepilot.db"
+                raise ValueError(
+                    "DATABASE_URL must be configured in production with durable storage."
+                )
             else:
                 self.DATABASE_URL = f"sqlite:///{(BASE_DIR / 'invoicepilot.db').as_posix()}"
-        elif production and self.DATABASE_URL.startswith("sqlite:///") and not self.DATABASE_URL.startswith("sqlite:////"):
-            database_name = Path(self.DATABASE_URL.removeprefix("sqlite:///")).name
-            self.DATABASE_URL = f"sqlite:////tmp/{database_name or 'invoicepilot.db'}"
+
+        if production:
+            if (
+                not self.SECRET_KEY.strip()
+                or len(self.SECRET_KEY) < 32
+                or self.SECRET_KEY == "invoicepilot-dev-secret-key-change-in-production-32chars"
+            ):
+                raise ValueError(
+                    "SECRET_KEY must be a unique value of at least 32 characters in production."
+                )
+            if self.DATABASE_URL.startswith("sqlite:///") and not self.DATABASE_URL.startswith(
+                "sqlite:////"
+            ):
+                raise ValueError(
+                    "Production SQLite DATABASE_URL must use an absolute path on durable storage."
+                )
 
         if not self.UPLOAD_DIR.strip():
             self.UPLOAD_DIR = (

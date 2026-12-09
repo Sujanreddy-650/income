@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import { authAPI } from '../services/api'
+import { getErrorMessage } from '../utils/formatters'
 
 const AuthContext = createContext(null)
 
@@ -14,29 +15,43 @@ export function AuthProvider({ children }) {
   })
   const [token, setToken] = useState(() => localStorage.getItem('invoicepilot_token'))
   const [loading, setLoading] = useState(Boolean(localStorage.getItem('invoicepilot_token')))
+  const [authError, setAuthError] = useState('')
 
   const clearSession = useCallback(() => {
     localStorage.removeItem('invoicepilot_token')
     localStorage.removeItem('invoicepilot_user')
     setToken(null)
     setUser(null)
+    setAuthError('')
   }, [])
 
   const fetchMe = useCallback(async () => {
-    if (!localStorage.getItem('invoicepilot_token')) {
+    const sessionToken = localStorage.getItem('invoicepilot_token')
+    if (!sessionToken) {
       setLoading(false)
       return
     }
+    setLoading(true)
+    setAuthError('')
     try {
       const res = await authAPI.me()
-      setUser(res.data)
-      localStorage.setItem('invoicepilot_user', JSON.stringify(res.data))
-    } catch {
-      clearSession()
+      if (localStorage.getItem('invoicepilot_token') === sessionToken) {
+        setUser(res.data)
+        localStorage.setItem('invoicepilot_user', JSON.stringify(res.data))
+      }
+    } catch (error) {
+      if (
+        localStorage.getItem('invoicepilot_token') === sessionToken &&
+        error.response?.status !== 401
+      ) {
+        setAuthError(
+          getErrorMessage(error, 'Unable to verify your session. Check your connection and retry.')
+        )
+      }
     } finally {
       setLoading(false)
     }
-  }, [clearSession])
+  }, [])
 
   useEffect(() => {
     fetchMe()
@@ -55,6 +70,7 @@ export function AuthProvider({ children }) {
     localStorage.setItem('invoicepilot_user', JSON.stringify(userData))
     setToken(access_token)
     setUser(userData)
+    setAuthError('')
     return userData
   }
 
@@ -65,6 +81,7 @@ export function AuthProvider({ children }) {
     localStorage.setItem('invoicepilot_user', JSON.stringify(userData))
     setToken(access_token)
     setUser(userData)
+    setAuthError('')
     return userData
   }
 
@@ -88,6 +105,7 @@ export function AuthProvider({ children }) {
         user,
         token,
         loading,
+        authError,
         isAuthenticated: Boolean(token && user),
         login,
         register,

@@ -17,8 +17,16 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      const path = window.location.pathname
-      if (path !== '/login' && path !== '/register') {
+      const requestPath = error.config?.url || ''
+      const requestAuthorization =
+        error.config?.headers?.Authorization ?? error.config?.headers?.get?.('Authorization')
+      const requestToken = requestAuthorization?.replace(/^Bearer\s+/, '')
+      const currentToken = localStorage.getItem('invoicepilot_token')
+      if (
+        !/\/auth\/(login|register)\/?$/.test(requestPath) &&
+        requestToken &&
+        requestToken === currentToken
+      ) {
         localStorage.removeItem('invoicepilot_token')
         localStorage.removeItem('invoicepilot_user')
         window.dispatchEvent(new Event('auth:unauthorized'))

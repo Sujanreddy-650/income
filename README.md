@@ -107,13 +107,13 @@ Set these backend environment variables in Vercel:
   `*.vercel.app` for Vercel preview deployments.
 - Add `GEMINI_API_KEY` or `GROQ_API_KEY` if AI extraction is required.
 
-If `DATABASE_URL` is unset in production, the backend falls back to SQLite at
-`/tmp/invoicepilot.db`; relative SQLite paths and upload directories also fall
-back to `/tmp`. This avoids write attempts in Vercel's read-only deployment
-directory, but `/tmp` is ephemeral and may be isolated between function
-instances. Do not rely on this fallback for production persistence. Uploaded
-files stored in `/tmp/invoicepilot_uploads` are likewise temporary; use durable
-object storage for files that must survive requests or deployments.
+The backend refuses to start in production unless `DATABASE_URL` is configured
+and `SECRET_KEY` is a unique value. Use managed PostgreSQL on Vercel: serverless
+instances cannot share local SQLite files, and `/tmp` is ephemeral. A
+self-hosted deployment may use SQLite only when its absolute database path is
+on a persistent volume. Uploaded files stored in `/tmp/invoicepilot_uploads`
+are temporary; use durable object storage for files that must survive requests
+or deployments.
 
 The existing SQLite database and uploaded files are not automatically migrated
 to hosted services. Move them separately if they contain data you need to keep.

@@ -22,20 +22,43 @@ def test_normalize_database_url(database_url, expected):
     assert normalize_database_url(database_url) == expected
 
 
-def test_production_settings_use_tmp_for_default_storage():
-    settings = Settings(_env_file=None, APP_ENV="production")
+def test_production_settings_require_database_url():
+    with pytest.raises(ValueError, match="DATABASE_URL must be configured"):
+        Settings(
+            _env_file=None,
+            APP_ENV="production",
+            SECRET_KEY="a-production-secret-key-that-is-at-least-32-characters",
+        )
 
-    assert settings.DATABASE_URL == "sqlite:////tmp/invoicepilot.db"
-    assert settings.UPLOAD_DIR == "/tmp/invoicepilot_uploads"
+
+def test_production_settings_require_unique_secret_key():
+    with pytest.raises(ValueError, match="SECRET_KEY must be a unique value"):
+        Settings(
+            _env_file=None,
+            APP_ENV="production",
+            DATABASE_URL="postgresql://user:pass@db.example.com:5432/invoicepilot",
+        )
 
 
-def test_production_settings_move_relative_storage_paths_to_tmp():
+def test_production_settings_reject_ephemeral_relative_sqlite_paths():
+    with pytest.raises(ValueError, match="absolute path on durable storage"):
+        Settings(
+            _env_file=None,
+            APP_ENV="production",
+            SECRET_KEY="a-production-secret-key-that-is-at-least-32-characters",
+            DATABASE_URL="sqlite:///./invoicepilot.db",
+        )
+
+
+def test_production_settings_accept_configured_postgres_database():
     settings = Settings(
         _env_file=None,
         APP_ENV="production",
-        DATABASE_URL="sqlite:///./invoicepilot.db",
-        UPLOAD_DIR="./uploads",
+        SECRET_KEY="a-production-secret-key-that-is-at-least-32-characters",
+        DATABASE_URL="postgresql://user:pass@db.example.com:5432/invoicepilot",
     )
 
-    assert settings.DATABASE_URL == "sqlite:////tmp/invoicepilot.db"
-    assert settings.UPLOAD_DIR == "/tmp/invoicepilot_uploads"
+    assert (
+        settings.DATABASE_URL
+        == "postgresql://user:pass@db.example.com:5432/invoicepilot"
+    )
