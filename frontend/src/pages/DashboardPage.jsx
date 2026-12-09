@@ -10,6 +10,7 @@ import {
   ArrowUpRight,
   AlertTriangle,
   ShieldAlert,
+  Users,
 } from 'lucide-react'
 import {
   ResponsiveContainer,
@@ -76,8 +77,8 @@ export default function DashboardPage() {
     return (
       <div className="space-y-6">
         <div className="h-8 w-56 animate-pulse rounded-lg bg-slate-200" />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          {[...Array(5)].map((_, i) => (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
+          {[...Array(6)].map((_, i) => (
             <div key={i} className="h-28 animate-pulse rounded-xl bg-slate-200" />
           ))}
         </div>
@@ -91,6 +92,7 @@ export default function DashboardPage() {
 
   const kpis = data || {
     total_invoices: 0,
+    active_users: 0,
     total_expenses: 0,
     monthly_expenses: 0,
     paid_amount: 0,
@@ -133,8 +135,15 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* 5 KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      {/* Dashboard KPI Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
+        <KpiCard
+          title="Active Users"
+          value={kpis.active_users}
+          subtitle="Enabled accounts"
+          icon={Users}
+          accent="violet"
+        />
         <KpiCard
           title="Total Invoices"
           value={kpis.total_invoices}

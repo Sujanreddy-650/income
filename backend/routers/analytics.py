@@ -100,6 +100,7 @@ def get_dashboard(
     ][:5]
 
     return {
+        "active_users": db.query(User).filter(User.is_active.is_(True)).count(),
         "total_invoices": len(invoices),
         "total_expenses": float(total_expenses),
         "monthly_expenses": float(monthly_expenses),
