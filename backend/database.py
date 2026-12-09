@@ -2,8 +2,10 @@ from copy import deepcopy
 from decimal import Decimal
 from typing import Any
 from datetime import datetime, timezone
+from urllib.parse import parse_qs, urlsplit
 
 from bson.decimal128 import Decimal128
+import certifi
 from pymongo import MongoClient
 
 from config import get_settings
@@ -18,7 +20,18 @@ class LazyMongoClient:
 
     def _get_client(self):
         if self._client is None:
-            self._client = MongoClient(settings.MONGODB_URI, serverSelectionTimeoutMS=5000)
+            uri = settings.MONGODB_URI
+            options = {"serverSelectionTimeoutMS": 5000}
+            uri_parts = urlsplit(uri)
+            tls_enabled = uri_parts.scheme == "mongodb+srv" or any(
+                value.lower() in {"true", "1", "yes"}
+                for name, values in parse_qs(uri_parts.query).items()
+                if name.lower() in {"tls", "ssl"}
+                for value in values
+            )
+            if tls_enabled:
+                options["tlsCAFile"] = certifi.where()
+            self._client = MongoClient(uri, **options)
         return self._client
 
     def __getattr__(self, name):

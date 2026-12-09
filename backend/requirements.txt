@@ -4,6 +4,7 @@ pydantic==2.10.4
 pydantic-settings==2.7.1
 email-validator==2.2.0
 pymongo==4.10.1
+certifi==2026.11.20
 dnspython==2.9.2
 mongomock==4.3.0
 python-multipart==0.0.20
