@@ -22,6 +22,7 @@ import {
 import { useState, useEffect } from 'react'
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom'
 import ThemeToggle from '../components/ThemeToggle'
+import ProjectChatWidget from '../components/ProjectChatWidget'
 import { WorkspaceModeContext } from '../contexts/WorkspaceModeContext'
 import { useAuth } from '../hooks/useAuth'
 import { analyticsAPI } from '../services/api'
@@ -401,6 +402,7 @@ export default function AppLayout() {
           </div>
         </main>
       </div>
+      <ProjectChatWidget userId={user?.id || user?.email} />
       </div>
     </WorkspaceModeContext.Provider>
   )

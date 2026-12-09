@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from config import get_settings
 from database import client
 import models  # noqa: F401
-from routers import ai, analytics, auth, invoices, reports
+from routers import ai, analytics, auth, chat, invoices, reports
 
 settings = get_settings()
 
@@ -18,6 +18,8 @@ async def lifespan(_: FastAPI):
     from database import mongo_db
     mongo_db.users.create_index("email", unique=True)
     mongo_db.invoices.create_index([("user_id", 1), ("created_at", -1)])
+    mongo_db.chat_rate_limits.create_index([("user_id", 1), ("window", 1)], unique=True)
+    mongo_db.chat_rate_limits.create_index("created_at", expireAfterSeconds=7200)
     yield
 
 
@@ -42,6 +44,7 @@ app.include_router(invoices.router)
 app.include_router(analytics.router)
 app.include_router(reports.router)
 app.include_router(ai.router)
+app.include_router(chat.router)
 
 
 @app.get("/api/health")

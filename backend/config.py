@@ -27,6 +27,14 @@ class Settings(BaseSettings):
     GROQ_MODEL: str = "llama-3.3-70b-versatile"
     AI_TIMEOUT_SECONDS: int = 45
 
+    GEMINI_EMBEDDING_MODEL: str = "gemini-embedding-001"
+    RAG_VECTOR_DIMENSIONS: int = 768
+    RAG_SCORE_THRESHOLD: float = 0.45
+    RAG_INDEX_NAME: str = "project_knowledge_vector"
+    RAG_COLLECTION: str = "project_knowledge"
+    KNOWLEDGE_ADMIN_KEY: str = ""
+    CHAT_RATE_LIMIT_PER_MINUTE: int = 20
+
     TESSERACT_CMD: str = ""
     CORS_ORIGINS: str = (
         "http://localhost:5173,http://127.0.0.1:5173,https://incomeai.vercel.app"

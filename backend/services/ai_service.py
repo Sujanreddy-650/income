@@ -1,5 +1,6 @@
 import json
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 from typing import Any, Optional
 
@@ -141,15 +142,25 @@ class AIService:
                 status_code=400,
             )
         client = genai.Client(api_key=api_key)
-        response = client.models.generate_content(
-            model=self.settings.GEMINI_MODEL,
-            contents=user_prompt,
-            config=genai_types.GenerateContentConfig(
-                system_instruction=system_prompt,
-                temperature=0.1,
-                response_mime_type="application/json",
-            ),
-        )
+        for attempt in range(3):
+            try:
+                response = client.models.generate_content(
+                    model=self.settings.GEMINI_MODEL,
+                    contents=user_prompt,
+                    config=genai_types.GenerateContentConfig(
+                        system_instruction=system_prompt,
+                        temperature=0.1,
+                        response_mime_type="application/json",
+                    ),
+                )
+                break
+            except Exception as exc:
+                status_code = getattr(exc, "code", None)
+                if status_code not in {429, 500, 502, 503, 504} or attempt == 2:
+                    raise
+                retry_after = re.search(r"retry in ([0-9.]+)s", str(exc), re.IGNORECASE)
+                delay = float(retry_after.group(1)) if retry_after else 2 ** attempt
+                time.sleep(min(delay, max(1, self.settings.AI_TIMEOUT_SECONDS / 3)))
         text = getattr(response, "text", None)
         if not text:
             raise AIServiceError("Gemini returned an empty response.", status_code=502)

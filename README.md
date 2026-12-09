@@ -12,6 +12,7 @@ InvoicePilot is a full-stack invoice processing, OCR extraction, deterministic f
 - **Deterministic Financial Validation**: Server-side `Python Decimal` validation checking `quantity × unit_price`, subtotal vs. line items, discount sanity, GST rate math, total amount reconciliation, missing fields, and duplicate invoice numbers (`Valid`, `Warning`, `Error`).
 - **Expense Categorization & Analytics**: Auto-categorization into 8 categories (`Food`, `Shopping`, `Travel`, `Medical`, `Office expenses`, `Utilities`, `Education`, `Other`) with manual override, vendor spending table, and month-over-month comparisons.
 - **AI Invoice Summary**: Executive summary generation combining deterministic validation checks with Gemini/Groq insights.
+- **Project RAG Chat**: Authenticated assistant searches project documentation with Gemini embeddings and MongoDB Atlas Vector Search, cites source paths, and declines questions unsupported by indexed material.
 - **PDF & Excel Reporting**: Individual invoice PDF, combined invoice ledger PDF, monthly expense PDF (ReportLab), monthly summary JSON, and multi-sheet `.xlsx` export (OpenPyXL).
 - **Personal & Retailer Modes**: Switch modes within an account. Personal mode highlights analytics and quick-access expense categories (Food, Shopping, Travel, Medical, and more); Retailer mode provides reports and invoice summaries. Shared invoice processing remains available in both modes.
 
@@ -21,7 +22,7 @@ InvoicePilot is a full-stack invoice processing, OCR extraction, deterministic f
 .
 ├── frontend/                  # React + Vite + Tailwind CSS + Recharts
 │   ├── src/
-│   │   ├── components/        # ProtectedRoute, KpiCard, StatusBadge
+│   │   ├── components/        # ProtectedRoute, KpiCard, StatusBadge, ProjectChatWidget
 │   │   ├── contexts/          # Workspace mode context
 │   │   ├── hooks/             # AuthProvider, useAuth, useTheme
 │   │   ├── layouts/           # AppLayout (Amazon-inspired top bar + sidebar)
@@ -36,8 +37,8 @@ InvoicePilot is a full-stack invoice processing, OCR extraction, deterministic f
 │   ├── database.py
 │   ├── models/                # User, Invoice, InvoiceItem
 │   ├── schemas/               # Pydantic v2 request/response schemas
-│   ├── routers/               # auth, invoices, analytics, reports, ai
-│   ├── services/              # ocr_service, ai_service, validation_service, categorization_service, report_service
+│   ├── routers/               # auth, invoices, analytics, reports, ai, chat
+│   ├── services/              # OCR, AI, validation, categorization, reporting, project knowledge retrieval
 │   ├── utils/                 # security (JWT + bcrypt)
 │   ├── tests/                 # Pytest test suite
 │   ├── uploads/               # Stored invoice documents (per-user subdirectories)
@@ -101,6 +102,8 @@ Set these backend environment variables in Vercel:
   explicitly trusted origins. FastAPI also permits HTTPS origins matching
   `*.vercel.app` for Vercel preview deployments.
 - Add `GEMINI_API_KEY` or `GROQ_API_KEY` if AI extraction is required.
+- Set `GEMINI_API_KEY` for project chat embeddings (text generation still follows each account's Gemini or Groq setting).
+- Set `KNOWLEDGE_ADMIN_KEY` to a long random value to allow reindexing through the protected API. Reindex requests require a logged-in account and the `X-Knowledge-Admin-Key` header.
 
 The backend refuses to start in production unless `MONGODB_URI` is configured
 and `SECRET_KEY` is a unique value. Uploaded files stored in
@@ -109,6 +112,30 @@ that must survive requests or deployments.
 
 Existing SQL database records and uploaded files are not automatically migrated
 to MongoDB. Move them separately if they contain data you need to keep.
+
+### Project chatbot knowledge
+
+The indexer reads allowlisted project code and documentation. It excludes all
+`.env*` files, uploads, dependencies, build outputs, lockfiles, and arbitrary
+PDF/DOCX files outside `docs/` or `documentation/`. It does not ingest users'
+uploaded invoices. Stable chunk IDs make reruns incremental without duplicate
+chunks. MongoDB Atlas Vector Search must be available for the configured cluster.
+
+For local setup, configure the RAG settings in `.env.example` as needed and
+generate an admin key (for example, `python -c "import secrets; print(secrets.token_urlsafe(32))"`).
+Then run the indexer from the repository root:
+
+```bash
+backend/.venv/bin/python backend/scripts/ingest_project_knowledge.py
+```
+
+The indexer creates the Atlas vector index named by `RAG_INDEX_NAME` and
+indexes the current project. Atlas may take a while to finish building the
+index; chat search works once its status is `READY`. Reindexing can also be
+triggered with `POST /api/chat/knowledge/reindex` using a valid bearer token
+and the `X-Knowledge-Admin-Key` header. Chat questions use the authenticated
+`POST /api/chat/message` endpoint. The floating assistant keeps the active
+conversation in browser session storage and offers a clear button.
 
 ## Running Tests
 

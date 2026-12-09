@@ -105,4 +105,8 @@ export const aiAPI = {
   updateProvider: (provider) => api.put('/ai/provider', { provider }),
 }
 
+export const chatAPI = {
+  ask: (message, history = []) => api.post('/chat/message', { message, history }),
+}
+
 export default api
