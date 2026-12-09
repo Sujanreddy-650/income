@@ -6,9 +6,11 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.responses import FileResponse
+from sqlalchemy import or_
+from sqlalchemy.orm import Session
 
 from config import get_settings
-from database import DocumentSession, get_db, or_
+from database import get_db
 from models.invoice import Invoice, InvoiceItem
 from models.user import User
 from schemas.invoice import (
@@ -37,7 +39,7 @@ ALLOWED_MIME_TYPES = {
 }
 
 
-def _get_user_invoice(invoice_id: int, user: User, db: DocumentSession) -> Invoice:
+def _get_user_invoice(invoice_id: int, user: User, db: Session) -> Invoice:
     invoice = (
         db.query(Invoice)
         .filter(Invoice.id == invoice_id, Invoice.user_id == user.id)
@@ -51,7 +53,7 @@ def _get_user_invoice(invoice_id: int, user: User, db: DocumentSession) -> Invoi
 @router.get("/uploads/history", response_model=list[UploadHistoryItem])
 def get_upload_history(
     current_user: User = Depends(get_current_user),
-    db: DocumentSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     return (
         db.query(Invoice)
@@ -65,7 +67,7 @@ def get_upload_history(
 async def upload_invoices(
     files: list[UploadFile] = File(...),
     current_user: User = Depends(get_current_user),
-    db: DocumentSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     if not files:
         raise HTTPException(status_code=400, detail="No files provided for upload.")
@@ -132,7 +134,7 @@ def list_invoices(
     payment_status: Optional[str] = Query(default=None),
     validation_status: Optional[str] = Query(default=None),
     current_user: User = Depends(get_current_user),
-    db: DocumentSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     query = db.query(Invoice).filter(Invoice.user_id == current_user.id)
 
@@ -160,7 +162,7 @@ def list_invoices(
 def get_invoice(
     invoice_id: int,
     current_user: User = Depends(get_current_user),
-    db: DocumentSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     return _get_user_invoice(invoice_id, current_user, db)
 
@@ -169,7 +171,7 @@ def get_invoice(
 def download_invoice_file(
     invoice_id: int,
     current_user: User = Depends(get_current_user),
-    db: DocumentSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     invoice = _get_user_invoice(invoice_id, current_user, db)
     if not os.path.exists(invoice.file_path):
@@ -182,7 +184,7 @@ def extract_invoice(
     invoice_id: int,
     provider: Optional[str] = Query(default=None),
     current_user: User = Depends(get_current_user),
-    db: DocumentSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     invoice = _get_user_invoice(invoice_id, current_user, db)
 
@@ -264,7 +266,7 @@ def update_invoice(
     invoice_id: int,
     payload: InvoiceUpdatePayload,
     current_user: User = Depends(get_current_user),
-    db: DocumentSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     invoice = _get_user_invoice(invoice_id, current_user, db)
 
@@ -321,7 +323,7 @@ def update_invoice(
 def validate_invoice_endpoint(
     invoice_id: int,
     current_user: User = Depends(get_current_user),
-    db: DocumentSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     invoice = _get_user_invoice(invoice_id, current_user, db)
     report = validate_invoice_financials(invoice, db)
@@ -337,7 +339,7 @@ def update_invoice_category(
     invoice_id: int,
     payload: CategoryUpdatePayload,
     current_user: User = Depends(get_current_user),
-    db: DocumentSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     invoice = _get_user_invoice(invoice_id, current_user, db)
     invoice.category = payload.category
@@ -351,7 +353,7 @@ def update_payment_status(
     invoice_id: int,
     payload: PaymentStatusPayload,
     current_user: User = Depends(get_current_user),
-    db: DocumentSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     invoice = _get_user_invoice(invoice_id, current_user, db)
     if payload.payment_status == "paid" and not invoice.is_confirmed:
@@ -370,7 +372,7 @@ def generate_summary(
     invoice_id: int,
     provider: Optional[str] = Query(default=None),
     current_user: User = Depends(get_current_user),
-    db: DocumentSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     invoice = _get_user_invoice(invoice_id, current_user, db)
     report = validate_invoice_financials(invoice, db)
@@ -419,7 +421,7 @@ def generate_summary(
 def delete_invoice(
     invoice_id: int,
     current_user: User = Depends(get_current_user),
-    db: DocumentSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     invoice = _get_user_invoice(invoice_id, current_user, db)
     file_path = invoice.file_path

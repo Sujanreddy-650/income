@@ -1,8 +1,9 @@
 from typing import Optional
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
-from database import DocumentSession, get_db
+from database import get_db
 from models.user import User
 from services.ai_service import ai_service, AIServiceError
 from utils.security import get_current_user
@@ -25,7 +26,7 @@ def get_ai_status(current_user: User = Depends(get_current_user)):
 def switch_ai_provider(
     payload: ProviderUpdatePayload,
     current_user: User = Depends(get_current_user),
-    db: DocumentSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     try:
         chosen = ai_service.set_runtime_provider(payload.provider)

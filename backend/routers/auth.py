@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
 
-from database import DocumentSession, get_db
+from database import get_db
 from models.user import User
 from schemas.auth import (
     UserRegister,
@@ -20,7 +21,7 @@ router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-def register(payload: UserRegister, db: DocumentSession = Depends(get_db)):
+def register(payload: UserRegister, db: Session = Depends(get_db)):
     existing = db.query(User).filter(User.email == payload.email.lower()).first()
     if existing:
         raise HTTPException(
@@ -43,7 +44,7 @@ def register(payload: UserRegister, db: DocumentSession = Depends(get_db)):
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(payload: UserLogin, db: DocumentSession = Depends(get_db)):
+def login(payload: UserLogin, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == payload.email.lower()).first()
     if not user or not verify_password(payload.password, user.hashed_password):
         raise HTTPException(
@@ -74,7 +75,7 @@ def get_me(current_user: User = Depends(get_current_user)):
 def update_me(
     payload: UserProfileUpdate,
     current_user: User = Depends(get_current_user),
-    db: DocumentSession = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     if payload.full_name is not None:
         current_user.full_name = payload.full_name.strip()

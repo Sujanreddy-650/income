@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Plane, Lock, Mail, AlertCircle, ArrowRight, ShieldCheck, Sparkles } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { getErrorMessage } from '../utils/formatters'
@@ -8,7 +8,6 @@ import ThemeToggle from '../components/ThemeToggle'
 export default function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -20,7 +19,7 @@ export default function LoginPage() {
     setLoading(true)
     try {
       await login(email.trim(), password)
-      navigate(location.state?.from || '/', { replace: true })
+      navigate('/')
     } catch (err) {
       setError(getErrorMessage(err, 'Invalid email or password'))
     } finally {

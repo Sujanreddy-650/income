@@ -1,8 +1,7 @@
-import { Navigate, useLocation } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 
 export default function ProtectedRoute({ children }) {
-  const location = useLocation()
   const { isAuthenticated, loading, authError, refreshUser } = useAuth()
 
   if (loading) {
@@ -34,7 +33,7 @@ export default function ProtectedRoute({ children }) {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace state={{ from: location }} />
+    return <Navigate to="/login" replace />
   }
 
   return children

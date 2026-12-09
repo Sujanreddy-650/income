@@ -67,10 +67,12 @@ export default function AppLayout() {
   }, [modeStorageKey, workspaceMode])
 
   useEffect(() => {
-    if (location.pathname === '/analytics' || location.pathname === '/categories') {
-      if (workspaceMode !== 'personal') setWorkspaceMode('personal')
-    } else if (location.pathname === '/reports' && workspaceMode !== 'retailer') {
-      setWorkspaceMode('retailer')
+    const analyticsUnavailable = workspaceMode === 'retailer' && location.pathname === '/analytics'
+    const reportsUnavailable = workspaceMode === 'personal' && location.pathname === '/reports'
+    const categoriesUnavailable =
+      workspaceMode === 'retailer' && location.pathname === '/categories'
+    if (analyticsUnavailable || reportsUnavailable || categoriesUnavailable) {
+      navigate('/', { replace: true })
     }
   }, [workspaceMode, location.pathname, navigate])
 
