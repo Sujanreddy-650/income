@@ -2,9 +2,8 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from decimal import Decimal
 from fastapi import APIRouter, Depends
-from sqlalchemy.orm import Session
 
-from database import get_db
+from database import DocumentSession, get_db
 from models.invoice import Invoice
 from models.user import User
 from schemas.invoice import InvoiceResponse
@@ -30,7 +29,7 @@ def _prev_month(ym: str) -> str:
 @router.get("/dashboard")
 def get_dashboard(
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    db: DocumentSession = Depends(get_db),
 ):
     invoices = (
         db.query(Invoice)
@@ -122,7 +121,7 @@ def get_dashboard(
 @router.get("/overview")
 def get_analytics_overview(
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    db: DocumentSession = Depends(get_db),
 ):
     invoices = db.query(Invoice).filter(Invoice.user_id == current_user.id).all()
     current_ym = datetime.now(timezone.utc).strftime("%Y-%m")
@@ -226,7 +225,7 @@ def get_analytics_overview(
 @router.get("/categories")
 def get_category_breakdown(
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    db: DocumentSession = Depends(get_db),
 ):
     invoices = db.query(Invoice).filter(Invoice.user_id == current_user.id).all()
     cat_map: dict[str, dict] = defaultdict(lambda: {"count": 0, "total": Decimal("0.00")})
@@ -243,7 +242,7 @@ def get_category_breakdown(
 @router.get("/vendors")
 def get_vendor_breakdown(
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    db: DocumentSession = Depends(get_db),
 ):
     invoices = db.query(Invoice).filter(Invoice.user_id == current_user.id).all()
     vendor_map: dict[str, dict] = defaultdict(lambda: {"count": 0, "total": Decimal("0.00")})

@@ -15,9 +15,8 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
 
-    DATABASE_URL: str = ""
-    DB_POOL_SIZE: int = 5
-    DB_MAX_OVERFLOW: int = 5
+    MONGODB_URI: str = ""
+    MONGODB_DATABASE: str = "invoicepilot"
     UPLOAD_DIR: str = ""
     MAX_UPLOAD_SIZE_MB: int = 15
 
@@ -43,14 +42,6 @@ class Settings(BaseSettings):
     def configure_storage_defaults(self):
         production = self.APP_ENV.strip().lower() == "production"
 
-        if not self.DATABASE_URL.strip():
-            if production:
-                raise ValueError(
-                    "DATABASE_URL must be configured in production with durable storage."
-                )
-            else:
-                self.DATABASE_URL = f"sqlite:///{(BASE_DIR / 'invoicepilot.db').as_posix()}"
-
         if production:
             if (
                 not self.SECRET_KEY.strip()
@@ -60,12 +51,10 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "SECRET_KEY must be a unique value of at least 32 characters in production."
                 )
-            if self.DATABASE_URL.startswith("sqlite:///") and not self.DATABASE_URL.startswith(
-                "sqlite:////"
-            ):
-                raise ValueError(
-                    "Production SQLite DATABASE_URL must use an absolute path on durable storage."
-                )
+            if not self.MONGODB_URI.strip():
+                raise ValueError("MONGODB_URI must be configured in production.")
+        elif not self.MONGODB_URI.strip():
+            self.MONGODB_URI = "mongodb://localhost:27017"
 
         if not self.UPLOAD_DIR.strip():
             self.UPLOAD_DIR = (

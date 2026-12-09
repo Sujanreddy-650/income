@@ -3,9 +3,8 @@ from decimal import Decimal
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
-from sqlalchemy.orm import Session
 
-from database import get_db
+from database import DocumentSession, get_db
 from models.invoice import Invoice
 from models.user import User
 from services.report_service import (
@@ -36,7 +35,7 @@ def _filter_by_month(invoices: list[Invoice], month: str) -> list[Invoice]:
 def download_invoice_pdf(
     invoice_id: int,
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    db: DocumentSession = Depends(get_db),
 ):
     invoice = (
         db.query(Invoice)
@@ -58,7 +57,7 @@ def download_invoice_pdf(
 @router.get("/combined/pdf")
 def download_combined_pdf(
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    db: DocumentSession = Depends(get_db),
 ):
     invoices = (
         db.query(Invoice)
@@ -80,7 +79,7 @@ def download_combined_pdf(
 def download_monthly_pdf(
     month: Optional[str] = Query(default=None),
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    db: DocumentSession = Depends(get_db),
 ):
     target_month = month or datetime.now(timezone.utc).strftime("%Y-%m")
     all_invoices = (
@@ -106,7 +105,7 @@ def download_monthly_pdf(
 @router.get("/excel")
 def download_excel(
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    db: DocumentSession = Depends(get_db),
 ):
     invoices = (
         db.query(Invoice)
@@ -128,7 +127,7 @@ def download_excel(
 def get_monthly_summary(
     month: Optional[str] = Query(default=None),
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
+    db: DocumentSession = Depends(get_db),
 ):
     target_month = month or datetime.now(timezone.utc).strftime("%Y-%m")
     all_invoices = db.query(Invoice).filter(Invoice.user_id == current_user.id).all()
